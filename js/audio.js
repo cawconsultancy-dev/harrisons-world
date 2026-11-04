@@ -304,36 +304,55 @@
   }
 
   /* a short tune on the music-box bells: notes are [midi note, beats] */
+  var tuneBus = null;
   function tune(notes, beat) {
     if (!ctx || !started || !HW.settings.sfx) return 0;
+    stopTune();
     beat = beat || 0.42;
+    tuneBus = ctx.createGain(); tuneBus.connect(sfxBus);
     var t = ctx.currentTime + 0.05;
-    notes.forEach(function (n) { if (n[0]) bell(n[0], t, 0.13, sfxBus, 2.2); t += n[1] * beat; });
+    notes.forEach(function (n) { if (n[0]) bell(n[0], t, 0.13, tuneBus, 2.2); t += n[1] * beat; });
     duck(true); var ms = (t - ctx.currentTime) * 1000;
     setTimeout(function () { duck(false); }, ms + 300);
     return ms;
   }
+  /* fades out a tune that is still playing, for example when he goes home */
+  function stopTune() {
+    if (!tuneBus) return;
+    var b = tuneBus; tuneBus = null;
+    try { b.gain.setTargetAtTime(0, ctx.currentTime, 0.05); setTimeout(function () { try { b.disconnect(); } catch (e) {} }, 400); } catch (e) {}
+  }
 
   /* ---------------- microphone: only used by the planet studio and the party ---------------- */
-  var mic = { stream: null, analyser: null, buf: null, lvl: 0, noise: 0.01, peak: 0.05 };
+  var mic = { stream: null, analyser: null, nodes: [], buf: null, lvl: 0, noise: 0.01, peak: 0.05, pending: null, cancel: false };
   function micStart() {
     if (mic.stream) return Promise.resolve(true);
+    if (mic.pending) return mic.pending;          /* a second tap while starting waits for the same microphone */
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !init()) return Promise.resolve(false);
     try { if (navigator.audioSession) navigator.audioSession.type = "play-and-record"; } catch (e) {}
-    return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(function (st) {
+    mic.cancel = false;
+    mic.pending = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(function (st) {
+      mic.pending = null;
+      if (mic.cancel) { st.getTracks().forEach(function (t) { t.stop(); }); afterMic(); return false; }
       mic.stream = st;
       var src = ctx.createMediaStreamSource(st);
       mic.analyser = ctx.createAnalyser(); mic.analyser.fftSize = 1024; mic.analyser.smoothingTimeConstant = 0.2;
       src.connect(mic.analyser);
       var z = ctx.createGain(); z.gain.value = 0; mic.analyser.connect(z); z.connect(ctx.destination);
+      mic.nodes = [src, mic.analyser, z];
       mic.buf = new Uint8Array(mic.analyser.fftSize);
       if (ctx.state !== "running") ctx.resume();
       holdMusic(true);
       return true;
     }).catch(function () {
-      try { if (navigator.audioSession) navigator.audioSession.type = "ambient"; } catch (e) {}
+      mic.pending = null; afterMic();
       return false;
     });
+    return mic.pending;
+  }
+  function afterMic() {
+    try { if (navigator.audioSession) navigator.audioSession.type = "ambient"; } catch (e) {}
+    if (ctx && ctx.state !== "running") { try { ctx.resume(); } catch (e) {} }
   }
   /* 0 when quiet, up to 1 when he is loud; adapts to the room's background noise */
   function micLevel() {
@@ -348,15 +367,17 @@
     return mic.lvl;
   }
   function micStop() {
+    if (mic.pending) mic.cancel = true;           /* a start still waiting is stopped the moment it arrives */
     if (mic.stream) mic.stream.getTracks().forEach(function (t) { t.stop(); });
-    mic.stream = null; mic.analyser = null; mic.lvl = 0;
-    try { if (navigator.audioSession) navigator.audioSession.type = "ambient"; } catch (e) {}
+    mic.nodes.forEach(function (n) { try { n.disconnect(); } catch (e) {} });
+    mic.nodes = []; mic.stream = null; mic.analyser = null; mic.lvl = 0;
+    afterMic();
     holdMusic(false);
   }
   HW.mic = { start: micStart, level: micLevel, stop: micStop, stream: function () { return mic.stream; } };
 
   HW.audio = {
-    unlock: unlock, say: say, stopVoice: stopVoice, preload: preload, sfx: sfx, tune: tune, holdMusic: holdMusic,
+    unlock: unlock, say: say, stopVoice: stopVoice, preload: preload, sfx: sfx, tune: tune, stopTune: stopTune, holdMusic: holdMusic,
     applyMusic: applyMusic, isStarted: function () { return started; },
     /* used only by the automated checks to record a sample of the sound */
     captureStream: function () { if (!ctx) return null; var d = ctx.createMediaStreamDestination(); limiter.connect(d); return d.stream; },

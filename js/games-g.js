@@ -154,15 +154,26 @@
         S.scene.add(new T.Points(geo, new T.PointsMaterial({ color: 0xffffff, size: 0.35, transparent: true, opacity: 0.7 })));
       })();
       var sphere = new T.SphereGeometry(1, 48, 32), TEX = {};
+      var GLOW = null, RING = null;
       function glowTex() {
+        if (GLOW) return GLOW;
         var c = document.createElement("canvas"); c.width = c.height = 128; var x = c.getContext("2d");
         var gr = x.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, "rgba(255,210,100,.85)"); gr.addColorStop(0.4, "rgba(255,180,70,.35)"); gr.addColorStop(1, "rgba(255,160,60,0)");
-        x.fillStyle = gr; x.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c);
+        x.fillStyle = gr; x.fillRect(0, 0, 128, 128); return (GLOW = new T.CanvasTexture(c));
       }
       function ringTex() {
+        if (RING) return RING;
         var c = document.createElement("canvas"); c.width = c.height = 256; var x = c.getContext("2d");
         for (var i = 0; i < 14; i++) { x.strokeStyle = ["#d8c08a", "#efe0b6", "#c4a66b"][i % 3]; x.globalAlpha = 0.55 + (i % 4) * 0.1; x.lineWidth = 5; x.beginPath(); x.arc(128, 128, 70 + i * 4, 0, 7); x.stroke(); }
-        return new T.CanvasTexture(c);
+        return (RING = new T.CanvasTexture(c));
+      }
+      /* free a planet's own drawings when it is cleared away (shared shapes and surfaces are kept) */
+      function disposeBody(b) {
+        S.scene.remove(b.grp);
+        b.grp.traverse(function (o) {
+          if (o.geometry && o.geometry !== sphere) o.geometry.dispose();
+          if (o.material) { if (o.material.map && o.material.map !== GLOW && o.material.map !== RING && o.material.map !== TEX[b.key]) o.material.map.dispose(); o.material.dispose(); }
+        });
       }
       function makeBody(key) {
         var r = SIZE[key], grp = new T.Group(), tilt = new T.Group(); grp.add(tilt); tilt.rotation.z = TILT[key] || 0;
@@ -184,10 +195,10 @@
         S.scene.add(grp);
         return { key: key, r: r, grp: grp, mesh: mesh, face: face, fc: fc, ft: ft, halo: halo, base: new T.Vector3(), move: "none", ph: 0, spin: 0, born: 0, open: 0, blinkAt: 2 + Math.random() * 4, faceKey: "" };
       }
-      function stamp(key, p) {
+      function stamp(key, p, quiet) {
         var b = makeBody(key); b.base.copy(p); b.born = 0.0001; items.push(b);
-        while (items.length > 12) { var old = items.shift(); S.scene.remove(old.grp); if (old === selected) selected = null; }
-        select(b); HW.audio.sfx("stamp"); g.name(key);
+        while (items.length > 12) { var old = items.shift(); disposeBody(old); if (old === selected) selected = null; }
+        select(b); HW.audio.sfx("stamp"); if (!quiet) g.name(key);
         return b;
       }
       function select(b) {
@@ -222,16 +233,20 @@
       var clearBtn = g.el("button", "abs studio-clear"); clearBtn.setAttribute("aria-label", "Clear the planets"); clearBtn.appendChild(HW.img("sponge"));
       var meter = g.el("div", "abs studio-meter"); var meterBar = HW.el("i", "", meter);
 
+      var micStarting = false;
       async function micToggle() {
+        if (micStarting) return;
         if (micOn) { micOn = false; HW.mic.stop(); micBtn.classList.remove("on"); return; }
+        micStarting = true;
         var ok = await HW.mic.start();
+        micStarting = false;
         if (!g.alive) { if (ok) HW.mic.stop(); return; }
-        if (ok) { micOn = true; micBtn.classList.add("on"); micBtn.classList.remove("glow-soft"); }
+        if (ok) { micOn = true; micBtn.classList.add("on"); micBtn.classList.remove("glow-soft", "off"); }
         else micBtn.classList.add("off");
       }
       g.tap(micBtn, micToggle, 700);
       g.tap(clearBtn, function () {
-        items.forEach(function (b) { S.scene.remove(b.grp); }); items = []; selected = null;
+        items.forEach(disposeBody); items = []; selected = null;
         HW.audio.sfx("whoosh", 0.8); g.wiggle(clearBtn);
       }, 900);
 
@@ -277,7 +292,7 @@
           if (b.move === "jump") y = Math.abs(Math.sin(b.ph * 3.2)) * 1.6;
           if (b.move === "dance") { x = Math.sin(b.ph * 4) * 0.7; rz = Math.sin(b.ph * 4) * 0.25; y = Math.abs(Math.sin(b.ph * 8)) * 0.3; }
           if (b.tapBounce) { b.tapBounce += dt * 2.5; sc = 1 + Math.sin(Math.min(1, b.tapBounce) * Math.PI) * 0.15; if (b.tapBounce >= 1) b.tapBounce = 0; }
-          if (calm) { x = 0; y = 0; rz = 0; }
+          if (calm) { x *= 0.25; y *= 0.25; rz *= 0.25; }
           b.grp.position.set(b.base.x + x, b.base.y + y, b.base.z);
           b.grp.rotation.z = rz;
           b.grp.scale.setScalar(b.r * pop * sc);
@@ -296,26 +311,33 @@
 
       /* ---------- recording a little video (up to 30 seconds) ---------- */
       var recording = { rec: null, chunks: [], timer: null, reviewing: false, url: null };
-      function pickType() {
-        var types = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
+      function pickType(withAudio) {
+        var types = withAudio
+          ? ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4;codecs=avc1.42E01E,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"]
+          : ["video/mp4;codecs=avc1.42E01E", "video/webm;codecs=vp8", "video/webm", "video/mp4"];
         for (var i = 0; i < types.length; i++) { try { if (window.MediaRecorder && MediaRecorder.isTypeSupported(types[i])) return types[i]; } catch (e) {} }
         return "";
       }
+      var recStarting = false;
       async function recToggle() {
+        if (recStarting) return;
         if (recording.rec) { recording.rec.stop(); return; }
         if (!window.MediaRecorder || !S.cv.captureStream) { g.wiggle(recBtn); return; }
+        recStarting = true;
         if (!micOn) await micToggle();
-        if (!g.alive) return;
+        recStarting = false;
+        if (!g.alive || recording.rec) return;
         var vs = S.cv.captureStream(30), tracks = vs.getVideoTracks().slice();
         var ms = HW.mic.stream(); if (ms) tracks = tracks.concat(ms.getAudioTracks());
-        var mime = pickType(), rec;
+        var mime = pickType(tracks.length > 1), rec;
         try { rec = new MediaRecorder(new MediaStream(tracks), mime ? { mimeType: mime, videoBitsPerSecond: 3000000 } : {}); } catch (e) { try { rec = new MediaRecorder(new MediaStream(tracks)); } catch (e2) { g.wiggle(recBtn); return; } }
         recording.rec = rec; recording.chunks = [];
         rec.ondataavailable = function (e) { if (e.data && e.data.size) recording.chunks.push(e.data); };
         rec.onstop = function () {
           clearTimeout(recording.timer); recBtn.classList.remove("on"); recording.rec = null;
           vs.getVideoTracks().forEach(function (tr) { tr.stop(); });
-          if (!g.alive || !recording.chunks.length) return;
+          if (!g.alive) return;
+          if (!recording.chunks.length) { g.wiggle(recBtn); return; }
           review(new Blob(recording.chunks, { type: rec.mimeType || mime || "video/webm" }));
         };
         rec.start(500); recBtn.classList.add("on"); HW.audio.sfx("click");
@@ -331,22 +353,29 @@
         v.play && v.play().catch(function () {});
         var row = HW.el("div", "review-row", ov);
         var again = HW.el("button", "big-btn btn-go", row); again.innerHTML = HW.icons.play.replace('fill="#e9b949"', 'fill="#fff"') + "<span>Watch</span>";
-        var save = HW.el("a", "big-btn btn-gold", row); save.textContent = "Save"; save.href = url;
-        save.download = "Harrison's planets" + (/mp4/.test(blob.type) ? ".mp4" : ".webm");
+        var fname = "Harrison's planets" + (/mp4/.test(blob.type) ? ".mp4" : ".webm");
+        var save = HW.el("a", "big-btn btn-gold", row); save.textContent = "Save"; save.href = url; save.download = fname;
+        /* on an iPad the share sheet offers Save Video; elsewhere it downloads */
+        save.addEventListener("click", function (e) {
+          try {
+            var file = new File([blob], fname, { type: blob.type });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) { e.preventDefault(); navigator.share({ files: [file] }).catch(function () {}); }
+          } catch (er) {}
+        });
         var close = HW.el("button", "big-btn btn-done", row); close.textContent = "Done";
         g.tap(again, function () { v.currentTime = 0; v.play && v.play().catch(function () {}); }, 600);
         g.tap(close, function () { v.pause(); ov.remove(); recording.reviewing = false; }, 600);
       }
       g.onCleanup(function () {
         try { if (recording.rec) recording.rec.stop(); } catch (e) {}
-        if (micOn) HW.mic.stop();
+        HW.mic.stop();
         if (recording.url) URL.revokeObjectURL(recording.url);
       });
 
       /* a friendly start: the Sun in the middle and the Earth beside it */
       g.later(300, function () {
-        var a = stamp("sun", new T.Vector3(-3, 1.5, 0)); a.born = 1;
-        var e = stamp("earth", new T.Vector3(3.5, 0.5, 0)); e.born = 1; select(null);
+        var a = stamp("sun", new T.Vector3(-3, 1.5, 0), true); a.born = 1;
+        var e = stamp("earth", new T.Vector3(3.5, 0.5, 0), true); e.born = 1; select(null);
       });
     }
   });
@@ -408,8 +437,10 @@
         presents = keys.map(function (k, i) { return makePresent(i, 3, k); });
         g.later(400, function () { g.name("present"); });
       }
+      var opening = false;
       function openPresent(p) {
-        if (p.open) return;
+        if (p.open || opening) return;
+        opening = true; g.later(1600, function () { opening = false; });
         p.open = true; p.t = 0.0001;
         HW.audio.sfx("reveal");
         pictureCanvas(p.gift, 256, function (c) {
@@ -481,8 +512,9 @@
         g.show("happybirthday", 2600); await g.say("happybirthday");
         phase = "blow"; blowing = 0;
         g.show("blow", 2000); g.say("blow");
-        micOk = await HW.mic.start();
-        if (!g.alive) { if (micOk) HW.mic.stop(); return; }
+        var ok = await HW.mic.start();
+        if (!g.alive || phase !== "blow") { if (ok) HW.mic.stop(); return; }
+        micOk = ok;
         candles.forEach(function (c) { c.glow.scale.set(1.2, 1.2, 1); });
       }
       function blowOut(c) {
@@ -586,7 +618,7 @@
           if (m.position.y < -1) { S.scene.remove(m); m.geometry.dispose(); m.material.dispose(); confetti.splice(i, 1); }
         }
       };
-      g.onCleanup(function () { if (micOk) HW.mic.stop(); });
+      g.onCleanup(function () { HW.mic.stop(); HW.audio.stopTune(); });
       startPresents();
     }
   });

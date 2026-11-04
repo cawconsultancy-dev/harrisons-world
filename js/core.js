@@ -41,10 +41,8 @@
     return a;
   };
   HW.word = function (key) { return (HW.WORDS && HW.WORDS[key]) || key; };
-  HW.reducedMotion = function () {
-    return HW.settings.motion === "reduced" ||
-      (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  };
+  var rmq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+  HW.reducedMotion = function () { return HW.settings.motion === "reduced" || !!(rmq && rmq.matches); };
 
   /* Tap handler built for small hands: reacts on touch-down, ignores repeat
      taps on the same thing within a short window, and stops long-press menus. */

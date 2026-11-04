@@ -607,3 +607,9 @@ body.reduce-motion .sort-bin.glow { animation: none; box-shadow: none; filter: d
 .studio-review video { max-width: 100%; max-height: 62%; border-radius: 20px; border: 4px solid var(--gold); background: #000; }
 .review-row { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
 .review-row .big-btn { height: 84px; min-width: 120px; font-size: 26px; text-decoration: none; }
+@media (max-height: 520px) and (orientation: landscape) {
+  .studio-moves { top: 100px; bottom: auto; transform: none; flex-direction: row; right: auto; left: 190px; }
+  .studio-meter { top: 92px; }
+}
+body.reduce-motion .studio-rec.on { animation: none; box-shadow: 0 0 0 8px rgba(233,185,73,.55); }
+@media (prefers-reduced-motion: reduce) { .studio-rec.on { animation: none; box-shadow: 0 0 0 8px rgba(233,185,73,.55); } }
