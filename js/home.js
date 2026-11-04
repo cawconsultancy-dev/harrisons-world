@@ -6,6 +6,7 @@
 
   var WORLDS = [
     { id: "all", key: "w_all", label: "All games", icon: function () { return HW.img("sparkles"); } },
+    { id: "birthday", key: "w_birthday", label: "Birthday Boy", icon: function () { return HW.img("cake"); } },
     { id: "planets", key: "w_planets", label: "Planets", icon: function () { return HW.svgEl(A.planet("saturn")); } },
     { id: "fruitveg", key: "w_fruitveg", label: "Fruit and veg", icon: function () { return HW.img("apple"); } },
     { id: "cars", key: "w_cars", label: "Cars", icon: function () { return HW.svgEl(A.car(A.COLOURS.red)); } },
@@ -353,7 +354,7 @@
     card("About");
     var credits = HW.el("p", "", cur);
     credits.textContent = "Version " + HW.version + ". Music is composed by the app as it plays. Words are spoken by a computer voice (Kokoro, Apache 2.0 licence). " +
-      "Fruit, veg, and the other emoji-style pictures are Twemoji by Twitter, Inc and other contributors, licensed under CC-BY 4.0. Font: Fredoka, SIL Open Font Licence. The planets, car, alien, comet, sea animals, shapes, blocks, weather scenes, feelings faces, the child to dress, and colouring pictures are original drawings.";
+      "Fruit, veg, and the other emoji-style pictures are Twemoji by Twitter, Inc and other contributors, licensed under CC-BY 4.0. Font: Fredoka, SIL Open Font Licence. 3D drawing by three.js (MIT licence). The planets, car, alien, comet, sea animals, shapes, blocks, weather scenes, feelings faces, the child to dress, and colouring pictures are original drawings.";
   }
 
   function offlineStatus(el) {

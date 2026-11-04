@@ -576,3 +576,34 @@ body.reduce-motion .dw-snow svg { top: var(--y, 40%); }
 .ft-dot.done { opacity: 1; border-color: #3f9b62; }
 .ft-end { border-style: dashed; }
 body.reduce-motion .sort-bin.glow { animation: none; box-shadow: none; filter: drop-shadow(0 0 14px rgba(255,220,120,.85)); }
+
+/* ---------- Birthday Boy: planet studio and party (3D) ---------- */
+.w-birthday { background: linear-gradient(160deg, #f07aa8, #c94f86); }
+.gl-canvas { display: block; }
+.gl-sorry { color: var(--cream); font-size: 22px; text-align: center; max-width: 80%; }
+.studio-stamps { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 10px; overflow-x: auto; padding: 10px 14px calc(var(--safe-b) + 12px); scrollbar-width: none; touch-action: pan-x; z-index: 6; background: linear-gradient(0deg, rgba(11,16,48,.85), rgba(11,16,48,0)); }
+.studio-stamps::-webkit-scrollbar { display: none; }
+.studio-stamp { flex: none; width: clamp(64px, 11vmin, 92px); height: clamp(64px, 11vmin, 92px); border-radius: 50%; background: rgba(255,255,255,.1); border: 3px solid rgba(179,184,236,.35); display: grid; place-items: center; }
+.studio-stamp > svg { width: 80%; height: 80%; }
+.studio-stamp.on { border-color: var(--gold); background: rgba(233,185,73,.18); }
+.studio-moves { position: absolute; right: 12px; top: 50%; transform: translateY(-58%); display: flex; flex-direction: column; gap: 10px; z-index: 6; }
+.move-btn { width: clamp(60px, 10vmin, 80px); height: clamp(60px, 10vmin, 80px); border-radius: 50%; background: var(--panel); border: 3px solid rgba(179,184,236,.4); display: grid; place-items: center; }
+.move-btn svg { width: 50%; height: 50%; }
+.move-btn.on { border-color: var(--gold); background: #2b3888; }
+.studio-mic, .studio-rec, .studio-clear { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; z-index: 6; top: 12px; }
+.studio-mic { left: 12px; background: #3a7bd5; border: 4px solid #fbf3e2; }
+.studio-mic svg { width: 54%; height: 54%; }
+.studio-mic.on { background: #3f9b62; }
+.studio-mic.off { opacity: .5; }
+.studio-rec { right: 12px; background: #fff; border: 4px solid #fbf3e2; box-shadow: 0 4px 0 rgba(0,0,0,.2); }
+.rec-dot { width: 46%; height: 46%; border-radius: 50%; background: #e2574c; transition: border-radius .3s; }
+.studio-rec.on .rec-dot { border-radius: 18%; width: 38%; height: 38%; }
+.studio-rec.on { animation: glowround 2.2s ease-in-out infinite; }
+.studio-clear { left: 100px; background: var(--panel); border: 3px solid var(--gold); }
+.studio-clear > * { width: 56%; height: 56%; }
+.studio-meter { left: 12px; top: 96px; width: 76px; height: 10px; border-radius: 5px; background: rgba(255,255,255,.2); overflow: hidden; z-index: 6; transition: opacity .3s; }
+.studio-meter i { display: block; height: 100%; width: 0; background: #5fe08a; }
+.studio-review { inset: 0; background: rgba(11,16,48,.92); z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 16px; }
+.studio-review video { max-width: 100%; max-height: 62%; border-radius: 20px; border: 4px solid var(--gold); background: #000; }
+.review-row { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+.review-row .big-btn { height: 84px; min-width: 120px; font-size: 26px; text-decoration: none; }

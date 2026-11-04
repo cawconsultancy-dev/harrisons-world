@@ -135,6 +135,11 @@ window.HW.WORDS = {
 "playtime": "Play time!",
 "first": "First...",
 "then": "Then...",
+"happybirthday": "Happy birthday, Harrison!",
+"blow": "Blow!",
+"present": "Present!",
+"cake": "Cake.",
+"teddy": "Teddy.",
 "car": "Car.",
 "bus": "Bus.",
 "tractor": "Tractor.",
@@ -172,6 +177,7 @@ window.HW.WORDS = {
 "w_weather": "Weather.",
 "w_art": "Art time.",
 "w_dinner": "Dinner time.",
+"w_birthday": "Birthday boy!",
 "g_twinkle": "Twinkle sky.",
 "g_readygo": "Ready, steady, go!",
 "g_peekaboo": "Peekaboo planets.",
@@ -219,5 +225,7 @@ window.HW.WORDS = {
 "g_road": "Drive the road.",
 "g_heavy": "Heavy and light.",
 "g_actions": "Alien moves.",
-"g_routine": "Morning time."
+"g_routine": "Morning time.",
+"g_studio": "Planet studio.",
+"g_party": "Birthday party."
 };

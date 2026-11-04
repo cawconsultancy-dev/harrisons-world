@@ -160,9 +160,13 @@
     clearInterval(schedTimer); schedTimer = null;
   }
 
+  /* music rests while the microphone is listening, so his voice comes through clearly */
+  var held = false;
+  function holdMusic(on) { held = !!on; applyMusic(); }
+
   function applyMusic() {
     if (!ctx || !started) return;
-    var on = HW.settings.music;
+    var on = HW.settings.music && !held;
     var now = ctx.currentTime;
     musicBus.gain.cancelScheduledValues(now);
     musicBus.gain.setValueAtTime(musicBus.gain.value, now);
@@ -171,7 +175,7 @@
       musicBus.gain.linearRampToValueAtTime(volFor(HW.settings.musicVol), now + 2.5);
     } else {
       musicBus.gain.linearRampToValueAtTime(0, now + 1.2);
-      setTimeout(function () { if (!HW.settings.music) stopMusicSoon(); }, 1400);
+      setTimeout(function () { if (!HW.settings.music || held) stopMusicSoon(); }, 1400);
     }
   }
 
@@ -299,8 +303,60 @@
     var fn = SFX[name]; if (fn) fn(ctx.currentTime + 0.01, arg);
   }
 
+  /* a short tune on the music-box bells: notes are [midi note, beats] */
+  function tune(notes, beat) {
+    if (!ctx || !started || !HW.settings.sfx) return 0;
+    beat = beat || 0.42;
+    var t = ctx.currentTime + 0.05;
+    notes.forEach(function (n) { if (n[0]) bell(n[0], t, 0.13, sfxBus, 2.2); t += n[1] * beat; });
+    duck(true); var ms = (t - ctx.currentTime) * 1000;
+    setTimeout(function () { duck(false); }, ms + 300);
+    return ms;
+  }
+
+  /* ---------------- microphone: only used by the planet studio and the party ---------------- */
+  var mic = { stream: null, analyser: null, buf: null, lvl: 0, noise: 0.01, peak: 0.05 };
+  function micStart() {
+    if (mic.stream) return Promise.resolve(true);
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !init()) return Promise.resolve(false);
+    try { if (navigator.audioSession) navigator.audioSession.type = "play-and-record"; } catch (e) {}
+    return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(function (st) {
+      mic.stream = st;
+      var src = ctx.createMediaStreamSource(st);
+      mic.analyser = ctx.createAnalyser(); mic.analyser.fftSize = 1024; mic.analyser.smoothingTimeConstant = 0.2;
+      src.connect(mic.analyser);
+      var z = ctx.createGain(); z.gain.value = 0; mic.analyser.connect(z); z.connect(ctx.destination);
+      mic.buf = new Uint8Array(mic.analyser.fftSize);
+      if (ctx.state !== "running") ctx.resume();
+      holdMusic(true);
+      return true;
+    }).catch(function () {
+      try { if (navigator.audioSession) navigator.audioSession.type = "ambient"; } catch (e) {}
+      return false;
+    });
+  }
+  /* 0 when quiet, up to 1 when he is loud; adapts to the room's background noise */
+  function micLevel() {
+    if (!mic.analyser) return 0;
+    mic.analyser.getByteTimeDomainData(mic.buf);
+    var sum = 0; for (var i = 0; i < mic.buf.length; i++) { var v = (mic.buf[i] - 128) / 128; sum += v * v; }
+    var rms = Math.sqrt(sum / mic.buf.length);
+    mic.noise = rms < mic.noise ? mic.noise * 0.9 + rms * 0.1 : mic.noise * 0.999 + rms * 0.001;
+    mic.peak = Math.max(rms, mic.peak * 0.997, mic.noise * 4, 0.02);
+    var tg = Math.max(0, Math.min(1, (rms - mic.noise * 1.6) / (mic.peak - mic.noise * 1.6 + 1e-4) * 1.4));
+    mic.lvl = mic.lvl * 0.5 + tg * 0.5;
+    return mic.lvl;
+  }
+  function micStop() {
+    if (mic.stream) mic.stream.getTracks().forEach(function (t) { t.stop(); });
+    mic.stream = null; mic.analyser = null; mic.lvl = 0;
+    try { if (navigator.audioSession) navigator.audioSession.type = "ambient"; } catch (e) {}
+    holdMusic(false);
+  }
+  HW.mic = { start: micStart, level: micLevel, stop: micStop, stream: function () { return mic.stream; } };
+
   HW.audio = {
-    unlock: unlock, say: say, stopVoice: stopVoice, preload: preload, sfx: sfx,
+    unlock: unlock, say: say, stopVoice: stopVoice, preload: preload, sfx: sfx, tune: tune, holdMusic: holdMusic,
     applyMusic: applyMusic, isStarted: function () { return started; },
     /* used only by the automated checks to record a sample of the sound */
     captureStream: function () { if (!ctx) return null; var d = ctx.createMediaStreamDestination(); limiter.connect(d); return d.stream; },
