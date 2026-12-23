@@ -6,11 +6,14 @@
 
   var WORLDS = [
     { id: "all", key: "w_all", label: "All games", icon: function () { return HW.img("sparkles"); } },
+    { id: "new", key: "w_new", label: "New", icon: function () { return HW.svgEl(A.star("#ffd86b")); } },
     { id: "birthday", key: "w_birthday", label: "Birthday Boy", icon: function () { return HW.img("cake"); } },
     { id: "planets", key: "w_planets", label: "Planets", icon: function () { return HW.svgEl(A.planet("saturn")); } },
     { id: "fruitveg", key: "w_fruitveg", label: "Fruit and veg", icon: function () { return HW.img("apple"); } },
     { id: "cars", key: "w_cars", label: "Cars", icon: function () { return HW.svgEl(A.car(A.COLOURS.red)); } },
     { id: "sea", key: "w_sea", label: "Sea", icon: function () { return HW.svgEl(A.clownfish()); } },
+    { id: "farm", key: "w_farm", label: "Farm", icon: function () { return HW.img("cow"); } },
+    { id: "talk", key: "w_talk", label: "Talking", icon: function () { return HW.img("hands"); } },
     { id: "shapes", key: "w_shapes", label: "Shapes", icon: function () { return HW.svgEl(A.shape2("heart", "#fff")); } },
     { id: "numbers", key: "w_numbers", label: "Numbers", icon: function () { return HW.svgEl(A.wordIcon("123")); } },
     { id: "letters", key: "w_letters", label: "Letters", icon: function () { return HW.svgEl(A.wordIcon("abc")); } },
@@ -26,6 +29,8 @@
   function todayGame() {
     var vis = visibleGames(); if (!vis.length) return null;
     if (HW.settings.today !== "auto" && HW.gameById[HW.settings.today] && vis.indexOf(HW.gameById[HW.settings.today]) >= 0) return HW.gameById[HW.settings.today];
+    /* while there are new games, the big game on the home screen is one of those */
+    var fresh = vis.filter(function (g) { return g.isNew; }); if (fresh.length) vis = fresh;
     var d = new Date(), day = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
     return vis[day % vis.length];
   }
@@ -33,6 +38,40 @@
   function clear() {
     if (kit) { kit.stop(); kit = null; }
     app.innerHTML = "";
+  }
+
+  /* ---------- gentle finish: a grown-up can choose how long he plays. Five stars go out one at a time,
+     there is a spoken warning near the end, and then the sleepy moon says goodbye. Off unless switched on. ---------- */
+  var played = 0, warned = 0, lastTick = 0;
+  function finishStars() {
+    var w = HW.el("div", "finish-stars"); w.setAttribute("aria-hidden", "true");
+    for (var i = 0; i < 5; i++) w.appendChild(HW.svgEl(A.star("#ffd86b")));
+    paintStars(w);
+    return w;
+  }
+  function paintStars(one) {
+    var total = HW.settings.finishAfter * 60, left = total ? Math.ceil(5 * (1 - played / total)) : 0;
+    (one ? [one] : Array.prototype.slice.call(document.querySelectorAll(".finish-stars"))).forEach(function (w) { w.style.display = total ? "" : "none"; for (var i = 0; i < 5; i++) w.children[i].classList.toggle("out", i >= left); });
+  }
+  function newSession() { played = 0; warned = 0; lastTick = Date.now(); paintStars(); }
+  setInterval(function () {
+    var now = Date.now(), dt = Math.min(6, (now - lastTick) / 1000); lastTick = now;
+    var total = HW.settings.finishAfter * 60; if (!total || document.hidden || !HW.audio.isStarted() || (current !== "game" && current !== "home")) return;
+    played += dt; paintStars();
+    /* never cuts off a video he is making or a grown-up is about to save */
+    if (kit && kit.keepOpen && kit.keepOpen()) return;
+    if (!warned && played >= total - 60 && !HW.audio.isSpeaking()) { warned = played; HW.audio.say("nearly"); return; }
+    /* he always gets his minute after the warning, even when a video made it late */
+    if (warned && played >= Math.max(total, warned + 55) && (!HW.audio.isSpeaking() || played > warned + 70)) renderFinish();
+  }, 1000);
+  function renderFinish() {
+    clear(); current = "finish"; inGame = false; currentDef = null;
+    if (pushedGame) { pushedGame = false; try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
+    var s = HW.el("div", "screen finish stars-bg fade-in", app), top = HW.el("div", "header", s); HW.el("div", "title", top); top.appendChild(grownUpButton());
+    var m = HW.el("button", "finish-moon breathe", s); m.setAttribute("aria-label", "Sleepy moon"); m.appendChild(HW.svgEl(A.sleepyMoon()));
+    HW.el("div", "finish-text", s).textContent = "All done!";
+    HW.onTap(m, function () { HW.audio.sfx("note", HW.randInt(2, 6)); HW.audio.say("nightnight"); }, 900);
+    HW.audio.say("alldone").then(function () { setTimeout(function () { if (current === "finish") HW.audio.say("byebye"); }, 700); });
   }
 
   /* ---------- the hero planet circle ---------- */
@@ -94,7 +133,7 @@
     var h = HW.el("div", "header");
     var badge = HW.el("div", "badge", h); badge.appendChild(HW.svgEl(A.planet("saturn")));
     var t = HW.el("div", "title", h); t.textContent = "Harrison's World";
-    if (withButtons) { h.appendChild(musicButton()); h.appendChild(grownUpButton()); }
+    if (withButtons) { h.appendChild(finishStars()); h.appendChild(musicButton()); h.appendChild(grownUpButton()); }
     return h;
   }
 
@@ -161,12 +200,13 @@
 
   function fillGrid(grid) {
     grid.innerHTML = "";
-    var list = visibleGames().filter(function (g) { return worldFilter === "all" || g.worlds.indexOf(worldFilter) >= 0; });
+    var list = visibleGames().filter(function (g) { return worldFilter === "all" || (worldFilter === "new" ? g.isNew : g.worlds.indexOf(worldFilter) >= 0); });
     if (!list.length) { var n = HW.el("div", "empty-note", grid); n.textContent = "No games here yet. A grown-up can show more games in the grown-ups area."; n.style.gridColumn = "1 / -1"; return; }
     list.forEach(function (g) {
       var c = HW.el("button", "card", grid);
       c.setAttribute("aria-label", g.title);
       var top = HW.el("div", "card-top " + worldClass(g.world), c); top.appendChild(g.icon());
+      if (g.isNew) HW.el("div", "new-flag", c).textContent = "New";
       var body = HW.el("div", "card-body", c);
       HW.el("div", "card-title", body).textContent = g.title;
       HW.el("div", "card-desc", body).textContent = g.desc;
@@ -191,6 +231,7 @@
     var title = HW.el("div", "topbar-title", bar);
     HW.el("span", "tb-name", title).textContent = def.title;
     HW.el("span", "tb-word", title);
+    bar.appendChild(finishStars());
     bar.appendChild(musicButton());
     var stage = HW.el("div", "stage " + (def.bg || "space"), s);
     HW.audio.preload((def.voice || []).concat(["welldone", "yay", "goodjob", "brilliant", "welldone_h", "alldone"]));
@@ -215,7 +256,7 @@
   window.addEventListener("popstate", function () {
     var h = location.hash || "";
     if (h.indexOf("#play-") === 0 && HW.gameById[h.slice(6)] && current !== "game") { pushedGame = true; renderGame(HW.gameById[h.slice(6)]); return; }
-    if (current === "game" || current === "grownups") { pushedGame = false; renderHome(); }
+    if (current === "game" || current === "grownups") { pushedGame = false; if (current === "grownups") newSession(); renderHome(); }
   });
 
   /* ---------- grown-ups area ---------- */
@@ -226,7 +267,7 @@
     var head = HW.el("div", "gu-head", s);
     HW.el("h1", "", head).textContent = "Grown-ups";
     var close = HW.el("button", "gu-close", head); close.textContent = "Back to games";
-    HW.onPress(close, function () { renderHome(); }, 600);
+    HW.onPress(close, function () { newSession(); renderHome(); }, 600);
     var body = HW.el("div", "gu-body", s), cur = body;
 
     function card(t) { cur = HW.el("div", "gu-card", body); HW.el("h2", "", cur).textContent = t; return cur; }
@@ -248,10 +289,10 @@
       }, 300);
       return b;
     }
-    function seg(key, options, after) {
+    function seg(key, options, after, now) {
       var w = HW.el("div", "seg");
       options.forEach(function (o) {
-        var b = HW.el("button", HW.settings[key] === o[0] ? "on" : "", w); b.textContent = o[1];
+        var b = HW.el("button", (now === undefined ? HW.settings[key] : now) === o[0] ? "on" : "", w); b.textContent = o[1];
         HW.onPress(b, function () {
           HW.settings[key] = o[0]; HW.saveSettings();
           w.querySelectorAll("button").forEach(function (x) { x.classList.remove("on"); }); b.classList.add("on");
@@ -264,8 +305,28 @@
     card("Sound");
     row("Music", "Calm music plays on every screen", toggle("music", HW.audio.applyMusic));
     row("Music volume", null, seg("musicVol", [["quiet", "Quiet"], ["medium", "Medium"]], HW.audio.applyMusic));
-    row("Spoken words", "Emma says each word", toggle("voice"));
+    row("Spoken words", "A clear voice says each word", toggle("voice"));
     row("Sound effects", "Soft taps, notes, and chimes", toggle("sfx"));
+
+    card("Voice");
+    para("One voice says every word, the same way each time. Tap a voice or a speed to hear it. If the change bothers him, Emma is the voice he had before. Each tablet remembers its own choice, so pick the same voice on every tablet he uses.");
+    var saved = HW.el("p", "sub", cur);
+    function keepVoice() {
+      var nm = HW.audio.voices.filter(function (v) { return v[0] === HW.audio.voiceName(); })[0][1];
+      if (HW.audio.voiceName() === "tablet") { saved.textContent = "Using this tablet's own voice. If it sounds worse than the others, tap Isabella to go back."; HW.audio.saveVoice(); return; }
+      if (HW.audio.voiceName() === HW.audio.voices[0][0]) { saved.textContent = ""; HW.audio.saveVoice(); return; }
+      saved.textContent = "Saving " + nm + " for offline play\u2026";
+      HW.audio.saveVoice(function (n, all) { saved.textContent = n >= all ? nm + " is saved for offline play." : "Saving " + nm + " for offline play: " + Math.round(n / all * 100) + "%"; })
+        .then(function (ok) { if (!ok && saved.isConnected && HW.audio.voices.some(function (v) { return v[1] === nm && v[0] === HW.audio.voiceName(); })) saved.textContent = nm + " needs the internet for now. Open this page again when online to save it."; });
+    }
+    row("Voice", null, seg("voiceName", HW.audio.voices, function () { HW.audio.unlock(); HW.audio.retryTablet(); HW.audio.say("hello"); keepVoice(); }, HW.audio.voiceName())).classList.add("voice-row");
+    row("Speed", "Slower gives him a little more time to listen", seg("voiceSpeed", [["slower", "Slower"], ["normal", "Normal"]], function () { HW.audio.say("hello"); }));
+    cur.appendChild(saved);
+    if (HW.audio.voices.some(function (v) { return v[0] === "tablet"; })) {
+      para("“This tablet” means the voice set in the tablet's own settings. If you've downloaded a better one there, this is how to use it here.");
+      para("On an iPad: open Settings, Accessibility, then Spoken Content (Read & Speak on newer iPads), Voices, English. Download a UK voice marked Premium or Enhanced and choose it. Then close this app, open it again, and tap “This tablet”.");
+    }
+    if (HW.audio.voiceName() !== HW.audio.voices[0][0]) keepVoice();
 
     card("Games");
     row("Pictures to choose from", "In matching games", seg("choices", [[2, "2"], [3, "3"]]));
@@ -277,6 +338,8 @@
     sel.value = HW.settings.today;
     sel.addEventListener("change", function () { HW.settings.today = sel.value; HW.saveSettings(); });
     row("Today's game", "The big game on the home screen", sel);
+
+    row("Gentle finish", "Five stars go out one by one, then the sleepy moon says all done. It starts again when you press Back to games here, or when the app is closed and opened again.", seg("finishAfter", [[0, "Off"], [10, "10 min"], [20, "20 min"], [30, "30 min"]], newSession)).classList.add("voice-row");
 
     card("Which games show");
     para("Fewer games means fewer choices for him. Tap a game to show or hide it.");
@@ -294,10 +357,13 @@
 
     card("Playing together");
     list([
-      "Sit with him when you can. Say the word with Emma, then pause and give him time to try.",
+      "Sit with him when you can. Say the word with the voice, then pause and give him time to try.",
       "Copy what he does and enjoy it with him. There is no right or wrong way to play.",
       "In Ready, steady, go!, wait after \u201csteady\u201d so he can say \u201cgo\u201d before you tap.",
       "Use More and All done in real life too, at snack time and bath time.",
+      "In I want, tap the pictures yourself first so he can see how it works. Give him the real thing too when you can.",
+      "In Touch your nose, touch your own nose as well. Copying each other is part of the fun.",
+      "If he finds stopping hard, try Gentle finish above. The stars show him the end is coming.",
       "The Dinner time world gathers the calmest games, which need only one finger. Turn off Spoken words for a quieter time.",
       "UK guidance for 2 to 5 year olds is no more than an hour of screen time a day, no screens at mealtimes, and none in the hour before bed.",
       "This is a play app for fun and gentle learning."
@@ -344,17 +410,13 @@
     var off = HW.el("p", "", cur); off.innerHTML = 'Offline: <span class="status-wait">checking\u2026</span>';
     offlineStatus(off.querySelector("span"));
 
-    card("Emma's voice");
-    para("Emma says every word, the same way each time and on every tablet. Slower gives him a little more time to listen. Tap a speed to hear it.");
-    row("Speed", null, seg("voiceSpeed", [["slower", "Slower"], ["normal", "Normal"]], function () { HW.audio.say("hello"); }));
-
     card("Privacy");
-    para("Harrison's World has no accounts, adverts, cookies, tracking, microphone, or links to other websites. Your settings are saved only on this tablet. The website host (GitHub) keeps visitor IP addresses in its own security logs.");
+    para("Harrison's World has no accounts, adverts, cookies, tracking, or links to other websites. The microphone is used only in Planet studio and Birthday party, only if the microphone is allowed when the tablet asks, and nothing it hears leaves the tablet. If you choose \u201cThis tablet\u201d as the voice, the words are spoken by the tablet itself, and some tablets use the internet for that. Your settings are saved only on this tablet. The website host (GitHub) keeps visitor IP addresses in its own security logs.");
 
     card("About");
     var credits = HW.el("p", "", cur);
-    credits.textContent = "Version " + HW.version + ". Music is composed by the app as it plays. Words are spoken by a computer voice (Kokoro, Apache 2.0 licence). " +
-      "Fruit, veg, and the other emoji-style pictures are Twemoji by Twitter, Inc and other contributors, licensed under CC-BY 4.0. Font: Fredoka, SIL Open Font Licence. 3D drawing by three.js (MIT licence). The planets, car, alien, comet, sea animals, shapes, blocks, weather scenes, feelings faces, the child to dress, and colouring pictures are original drawings.";
+    credits.textContent = "Version " + HW.version + ". Music is composed by the app as it plays. Isabella, George, and Emma are computer voices (Kokoro, Apache 2.0 licence). " +
+      "Fruit, veg, and the other emoji-style pictures are Twemoji by Twitter, Inc and other contributors, licensed under CC-BY 4.0. Font: Fredoka, SIL Open Font Licence. 3D drawing by three.js (MIT licence). The planets, car, train, station, building blocks, ball run, sheep, chicken, alien, comet, sea animals, shapes, blocks, weather scenes, feelings faces, the child to dress, and colouring pictures are original drawings.";
   }
 
   function offlineStatus(el) {
@@ -403,6 +465,8 @@
     window.addEventListener("load", function () {
       navigator.serviceWorker.register("sw.js").then(function (reg) {
         fetch("precache-count.json").then(function (r) { return r.json(); }).then(function (j) { window.HW_PRECACHE_COUNT = j.count; }).catch(function () {});
+        /* top up a picked voice with any new words */
+        setTimeout(function () { HW.audio.saveVoice().catch(function () {}); }, 9000);
       }).catch(function () {});
     });
   }

@@ -311,6 +311,7 @@
 
       /* ---------- recording a little video (up to 30 seconds) ---------- */
       var recording = { rec: null, chunks: [], timer: null, reviewing: false, url: null };
+      g.keepOpen = function () { return !!(recording.rec || recording.reviewing); };
       function pickType(withAudio) {
         var types = withAudio
           ? ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4;codecs=avc1.42E01E,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"]

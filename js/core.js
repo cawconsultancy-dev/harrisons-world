@@ -2,12 +2,12 @@
 (function () {
   "use strict";
   var HW = (window.HW = window.HW || {});
-  HW.version = "1.3.0";
+  HW.version = "1.4.0";
 
   /* ---------- settings: stored only on this tablet ---------- */
   var DEFAULTS = {
-    music: true, musicVol: "quiet", voice: true, voiceSpeed: "normal", sfx: true,
-    choices: 2, countTo: 3, motion: "normal",
+    music: true, musicVol: "quiet", voice: true, voiceSpeed: "normal", voiceName: "isabella", sfx: true,
+    choices: 2, countTo: 3, motion: "normal", finishAfter: 0,
     hidden: [], today: "auto", recent: []
   };
   var KEY = "hw-settings-v1";
@@ -133,6 +133,7 @@
     var labelTimer = null;
     g.show = function (key, ms) {
       wordEl.textContent = HW.word(key).replace(/\.+$/, "");
+      wordEl.classList.toggle("long", wordEl.textContent.length > 12); /* a whole sentence still fits on a phone */
       (bar || wordEl).classList.add(bar ? "showing" : "show");
       clearTimeout(labelTimer);
       labelTimer = setTimeout(function () { (bar || wordEl).classList.remove(bar ? "showing" : "show"); }, ms || 2200);
@@ -227,7 +228,7 @@
       g.timers.forEach(clearTimeout);
       clearTimeout(labelTimer);
       g.cleanups.forEach(function (fn) { try { fn(); } catch (e) {} });
-      HW.audio.stopVoice();
+      HW.audio.stopVoice(); HW.audio.hush();
     };
     return g;
   };

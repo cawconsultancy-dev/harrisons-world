@@ -1,12 +1,12 @@
 /* Harrison's World: sound.
    - Calm instrumental music composed live on the tablet (no files, no vocals),
      always in F major so every game sound fits with it.
-   - Emma's recorded words, one clip per word.
+   - Recorded words, one clip per word, in the voice picked in the grown-ups area.
    - Soft sound effects. A limiter on the output means nothing is ever sudden or loud. */
 (function () {
   "use strict";
   var HW = window.HW;
-  var ctx = null, out, limiter, musicBus, musicDuck, voiceBus, sfxBus, reverb, revSend;
+  var ctx = null, out, limiter, musicBus, musicDuck, voiceBus, sfxBus, sfxRev, reverb, revSend;
   var started = false, musicPlaying = false, schedTimer = null, nextBarTime = 0, barIndex = 0;
   var buffers = {}, pending = {}, current = null, currentResolve = null;
 
@@ -69,11 +69,11 @@
 
     voiceBus = ctx.createGain(); voiceBus.gain.value = 1.0; voiceBus.connect(out);
     sfxBus = ctx.createGain(); sfxBus.gain.value = 0.8; sfxBus.connect(out);
-    var sfxRev = ctx.createGain(); sfxRev.gain.value = 0.35; sfxBus.connect(sfxRev); sfxRev.connect(reverb);
+    sfxRev = ctx.createGain(); sfxRev.gain.value = 0.35; sfxBus.connect(sfxRev); sfxRev.connect(reverb);
 
     document.addEventListener("visibilitychange", function () {
       if (!ctx) return;
-      if (document.hidden) { try { ctx.suspend(); } catch (e) {} }
+      if (document.hidden) { stopVoice(); try { ctx.suspend(); } catch (e) {} }
       else if (started) { try { ctx.resume(); } catch (e) {} }
     });
     return true;
@@ -194,9 +194,17 @@
       if (p && p.then) p.then(res, rej);
     });
   }
-  /* Emma's words: normal speed in audio/v, a slower copy of each in audio/s */
-  function loadVoice(key) {
-    var path = (HW.settings.voiceSpeed === "slower" ? "audio/s/" : "audio/v/") + key + ".mp3";
+  /* the voices: normal speed in audio/<voice>/v, a slower copy of each word in audio/<voice>/s.
+     Isabella is saved with the app. Another voice is saved for offline play when it is picked. */
+  var VOICES = [["isabella", "Isabella"], ["george", "George"], ["emma", "Emma"]];
+  /* "This tablet" is the voice set in the tablet's own settings, for a family who have added a better one there */
+  var tts = window.speechSynthesis && window.SpeechSynthesisUtterance ? window.speechSynthesis : null;
+  if (tts) { VOICES.push(["tablet", "This tablet"]); try { tts.getVoices(); } catch (e) {} }
+  function voiceName() { var v = HW.settings.voiceName; return VOICES.some(function (x) { return x[0] === v; }) ? v : VOICES[0][0]; }
+  function clipVoice() { var v = voiceName(); return v === "tablet" ? VOICES[0][0] : v; }   /* Isabella stands in if the tablet's voice will not speak */
+  function voicePath(key, name) { return "audio/" + (name || clipVoice()) + (HW.settings.voiceSpeed === "slower" ? "/s/" : "/v/") + key + ".mp3"; }
+  function loadVoice(key, name) {
+    var path = voicePath(key, name);
     if (buffers[path]) return Promise.resolve(buffers[path]);
     if (pending[path]) return pending[path];
     if (!ctx) return Promise.reject(new Error("no audio"));
@@ -205,12 +213,65 @@
       .then(function (r) { if (!r.ok) throw new Error("missing " + key); return r.arrayBuffer(); })
       .then(decode)
       .then(function (b) { buffers[path] = b; delete pending[path]; return b; })
-      .catch(function (e) { delete pending[path]; throw e; });
+      .catch(function (e) {
+        delete pending[path];
+        /* another voice that is not saved yet, with no internet: use the one that always works */
+        if (path.indexOf("audio/" + VOICES[0][0] + "/") !== 0) return loadVoice(key, VOICES[0][0]);
+        throw e;
+      });
     return pending[path];
+  }
+  /* fetch every word of the picked voice once, gently, so it is there with no internet (sw.js keeps each one) */
+  var saving = "";
+  function saveVoice(onStep) {
+    var name = voiceName(), step = onStep; saving = name;
+    onStep = step && function (n, all) { if (saving === name) step(n, all); };
+    if (name === VOICES[0][0] || name === "tablet") { if (onStep) onStep(1, 1); return Promise.resolve(true); }
+    if (!navigator.serviceWorker || !navigator.serviceWorker.controller) return Promise.resolve(false);
+    var list = [];
+    Object.keys(HW.WORDS).forEach(function (k) { list.push("audio/" + name + "/v/" + k + ".mp3", "audio/" + name + "/s/" + k + ".mp3"); });
+    var i = 0, bad = 0;
+    function next() {
+      if (saving !== name) return Promise.resolve(false);
+      if (i >= list.length) { if (onStep) onStep(list.length - bad, list.length); return Promise.resolve(!bad); }
+      var part = list.slice(i, i + 6); i += 6;
+      return Promise.all(part.map(function (u) { return fetch(u).then(function (r) { if (!r.ok) bad++; }).catch(function () { bad++; }); })).then(function () { if (onStep) onStep(Math.min(i, list.length) - bad, list.length); return bad > 24 ? false : next(); });
+    }
+    return next();
   }
   function preload(keys) { if (ctx) keys.forEach(function (k) { loadVoice(k).catch(function () {}); }); }
 
+  /* A Premium or Enhanced UK voice is asked for by name when the tablet shows it. When it does not (Safari often hides them),
+     no voice is named at all, because that is the only way a web page can get the one chosen in the tablet's settings. */
+  function tabletVoice() {
+    var best = null; try { best = tts.getVoices().filter(function (v) { return v.localService !== false && /^en[-_]GB/i.test(v.lang) && /premium|enhanced|natural|neural/i.test(v.name + " " + (v.voiceURI || "")); }).sort(function (p, q) { return rank(q) - rank(p); })[0] || null; } catch (e) {}
+    function rank(v) { return /premium/i.test(v.name + " " + (v.voiceURI || "")) ? 1 : 0; }
+    return best;
+  }
+  var talking = null, ttsReady = false, ttsFails = 0, endTalk = null, cancelled = -1000;
+  function hushTablet() { var f = endTalk; talking = null; endTalk = null; cancelled = performance.now(); try { tts.cancel(); } catch (e) {} if (f) f(null); }
+  /* tablets only let a page speak after it has spoken once inside a finished tap */
+  function readyTablet() { if (!tts || ttsReady || voiceName() !== "tablet") return; ttsReady = true; try { var u = new SpeechSynthesisUtterance(" "); u.volume = 0; tts.speak(u); } catch (e) {} }
+  ["pointerup", "touchend", "click"].forEach(function (n) { document.addEventListener(n, function () { if (started) readyTablet(); }, true); });
+  function sayTablet(key) {
+    return new Promise(function (res) {
+      var u = new SpeechSynthesisUtterance(HW.word(key)), v = tabletVoice(), begun = false, over = false, t1, t2;
+      u.lang = "en-GB"; if (v) { u.voice = v; u.lang = v.lang; } u.rate = HW.settings.voiceSpeed === "slower" ? 0.72 : 0.9;
+      function end(ok) { if (over) return; over = true; clearTimeout(t1); clearTimeout(t2); if (talking === u) { talking = null; endTalk = null; } res(ok); }
+      u.onstart = function () { begun = true; }; u.onend = function () { end(true); }; u.onerror = function () { end(begun); };
+      /* if it never starts, or never says it has finished, the game still carries on */
+      t1 = setTimeout(function () { if (!begun) { if (talking === u) { cancelled = performance.now(); try { tts.cancel(); } catch (e) {} } end(false); } }, 2500);
+      t2 = setTimeout(function () { end(true); }, 4000 + u.text.length * 160);
+      if (talking) hushTablet();
+      talking = u; endTalk = end;
+      /* some tablets drop a word sent straight after another was stopped, so leave a tiny gap */
+      var gap = Math.max(0, 80 - (performance.now() - cancelled));
+      setTimeout(function () { if (over || talking !== u) return end(false); try { tts.speak(u); } catch (e) { end(false); } }, gap);
+    });
+  }
+
   function stopVoice() {
+    if (talking) hushTablet();
     if (current) { try { current.stop(); } catch (e) {} current = null; }
     if (currentResolve) { var r = currentResolve; currentResolve = null; r(); }
     duck(false);
@@ -218,11 +279,15 @@
 
   function say(key) {
     return new Promise(function (resolve) {
-      if (!ctx || !started || !HW.settings.voice) { setTimeout(resolve, 350); return; }
+      if (!ctx || !started || !HW.settings.voice || document.hidden) { setTimeout(resolve, 350); return; }
       stopVoice();
       var myResolve = resolve;
       currentResolve = myResolve;
-      loadVoice(key).then(function (buf) {
+      function done() { if (currentResolve === myResolve) { currentResolve = null; duck(false); myResolve(); } }
+      /* a tablet voice that fails twice running is left alone until the app is next opened or picked again, so he is never kept waiting */
+      if (tts && ttsFails < 2 && voiceName() === "tablet") { duck(true); sayTablet(key).then(function (ok) { if (currentResolve !== myResolve || ok === null) return; ttsFails = ok ? 0 : ttsFails + 1; if (ok) done(); else clip(); }); return; }
+      clip();
+      function clip() { loadVoice(key).then(function (buf) {
         if (currentResolve !== myResolve) return;
         var s = ctx.createBufferSource(); s.buffer = buf; s.connect(voiceBus);
         current = s; duck(true);
@@ -234,7 +299,7 @@
         /* never let a game wait forever on a word, even if sound is paused */
         setTimeout(finish, buf.duration * 1000 + 1500);
         s.start();
-      }).catch(function () { if (currentResolve === myResolve) { currentResolve = null; myResolve(); } });
+      }).catch(done); }
     });
   }
 
@@ -294,6 +359,10 @@
     grow: function (t) { [65, 69, 72, 77].forEach(function (m, i) { bell(m, t + i * 0.16, 0.09, sfxBus, 1.6); }); },
     click: function (t) { tone("sine", 660, 600, t, 0.06, 0.06); },
     splash: function (t) { noise(t, 0.4, "lowpass", 1500, 0.8, 0.11, 0.005); for (var i = 0; i < 4; i++) tone("sine", HW.rand(500, 900), HW.rand(1100, 1600), t + 0.05 + i * 0.05, 0.07, 0.04); },
+    toot: function (t) { [587, 698].forEach(function (f) { tone("triangle", f, f * 0.98, t, 0.32, 0.07); tone("triangle", f, f * 0.96, t + 0.42, 0.75, 0.07); }); },
+    chuff: function (t, dur) { var n = Math.floor((dur || 2) / 0.24); for (var i = 0; i < n; i++) noise(t + i * 0.24, 0.15, "bandpass", i % 2 ? 620 : 480, 0.9, 0.05, 0.02); },
+    drop: function (t) { tone("sine", 210, 95, t, 0.18, 0.2); noise(t, 0.05, "lowpass", 600, 0.7, 0.05); },
+    tock: function (t) { tone("sine", 520, 420, t, 0.07, 0.09); },
     stamp: function (t) { tone("sine", 190, 90, t, 0.16, 0.22); noise(t, 0.05, "lowpass", 700, 0.7, 0.05); }
   };
 
@@ -301,6 +370,13 @@
     if (!ctx || !started || !HW.settings.sfx) return;
     if (ctx.state !== "running") { try { ctx.resume(); } catch (e) {} }
     var fn = SFX[name]; if (fn) fn(ctx.currentTime + 0.01, arg);
+  }
+
+  /* fades out every effect still sounding, so a long train or rocket never carries on into the next thing */
+  function hush() {
+    if (!ctx || !sfxBus) return;
+    var b = sfxBus; sfxBus = ctx.createGain(); sfxBus.gain.value = 0.8; sfxBus.connect(out); sfxBus.connect(sfxRev);
+    try { b.gain.setTargetAtTime(0, ctx.currentTime, 0.06); setTimeout(function () { try { b.disconnect(); } catch (e) {} }, 500); } catch (e) {}
   }
 
   /* a short tune on the music-box bells: notes are [midi note, beats] */
@@ -377,7 +453,8 @@
   HW.mic = { start: micStart, level: micLevel, stop: micStop, stream: function () { return mic.stream; } };
 
   HW.audio = {
-    unlock: unlock, say: say, stopVoice: stopVoice, preload: preload, sfx: sfx, tune: tune, stopTune: stopTune, holdMusic: holdMusic,
+    unlock: unlock, say: say, stopVoice: stopVoice, preload: preload, sfx: sfx, hush: hush, tune: tune, stopTune: stopTune, holdMusic: holdMusic,
+    voices: VOICES, retryTablet: function () { ttsFails = 0; }, voiceName: voiceName, saveVoice: saveVoice, isSpeaking: function () { return !!current || !!talking; },
     applyMusic: applyMusic, isStarted: function () { return started; },
     /* used only by the automated checks to record a sample of the sound */
     captureStream: function () { if (!ctx) return null; var d = ctx.createMediaStreamDestination(); limiter.connect(d); return d.stream; },
