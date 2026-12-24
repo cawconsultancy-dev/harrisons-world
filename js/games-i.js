@@ -32,7 +32,7 @@
     function wheel(x) { return '<circle cx="' + x + '" cy="172" r="27" fill="#2f3650"/><circle cx="' + x + '" cy="172" r="13" fill="#c9d1e2"/><circle cx="' + x + '" cy="172" r="5" fill="#7a86a3"/>'; }
   }
   HW.registerGame({
-    id: "digger", title: "Digger", desc: "Tap the digger to fill the truck, then tip it out", isNew: true,
+    id: "digger", title: "Digger", desc: "Tap the digger to fill the truck, then tip it out",
     world: "cars", worlds: ["cars", "numbers", "dinner"], bg: "day", voice: ["dig", "full", "tip", "truck"].concat(NUM),
     icon: function () { return HW.svgEl(diggerSvg(true)); },
     start: function (g) {
@@ -77,7 +77,7 @@
   function bottleSvg() { return svg("0 0 120 170", '<path d="M50 6h20l5 30H45z" fill="#fff"/><rect x="24" y="34" width="72" height="128" rx="22" fill="#d9405e"/><rect x="24" y="34" width="26" height="128" rx="13" fill="#fff" opacity=".25"/><circle cx="62" cy="100" r="25" fill="#fff"/><path d="M62 88c8-10 22 0 14 11l-14 14-14-14c-8-11 6-21 14-11z" fill="#d9405e"/>'); }
   function shakerSvg() { return svg("0 0 120 170", '<path d="M30 44Q60-8 90 44z" fill="#c9d3ea"/><g fill="#7d8ab0"><circle cx="48" cy="34" r="4"/><circle cx="60" cy="26" r="4"/><circle cx="72" cy="34" r="4"/></g><rect x="26" y="42" width="68" height="120" rx="18" fill="#7f9cf0"/><g stroke-width="8" stroke-linecap="round"><path d="M44 74l10 8" stroke="#ffd23f"/><path d="M74 70l-4 12" stroke="#ff7a9a"/><path d="M46 108l12-2" stroke="#7be08f"/><path d="M72 104l8 10" stroke="#fff"/><path d="M50 138l8 8" stroke="#ff9e3d"/><path d="M76 134l-10 6" stroke="#ffd23f"/></g>'); }
   HW.registerGame({
-    id: "icecream", title: "Ice cream", desc: "Pick the scoops, add sauce and sprinkles, then eat it up", isNew: true,
+    id: "icecream", title: "Ice cream", desc: "Pick the scoops, add sauce and sprinkles, then eat it up",
     world: "fruitveg", worlds: ["fruitveg", "talk", "dinner", "numbers"], bg: "kitchen", voice: Object.keys(FLAV).concat(["cone", "sauce", "sprinkles", "icecream", "yum", "alldone"]),
     icon: function () { return HW.img("icecream"); },
     start: function (g) {
@@ -122,7 +122,7 @@
   function windowSvg() { return svg("0 0 260 230", '<rect x="6" y="6" width="248" height="190" rx="14" fill="#fff"/><rect x="20" y="20" width="220" height="162" rx="8" fill="#9bdcff"/><circle cx="196" cy="56" r="20" fill="#ffe27a"/><path d="M20 150q60-34 116-6t104-10v48H20z" fill="#8fd07e"/><path d="M130 20v162M20 100h220" stroke="#fff" stroke-width="10"/>'); }
   var PLACES = ["under", "on", "in", "behind"];
   HW.registerGame({
-    id: "teddy", title: "Where is teddy?", desc: "Find teddy in the box, on the bed, and more", isNew: true,
+    id: "teddy", title: "Where is teddy?", desc: "Find teddy in the box, on the bed, and more",
     world: "talk", worlds: ["talk"], bg: "day", voice: ["whereteddy", "hereiam"].concat(PLACES),
     icon: function () { return HW.img("teddy"); },
     start: function (g) {
@@ -166,7 +166,7 @@
 
   /* ================= 60 Brush your teeth ================= */
   HW.registerGame({
-    id: "teeth", title: "Brush your teeth", desc: "Rub the alien's teeth until they are all clean", isNew: true,
+    id: "teeth", title: "Brush your teeth", desc: "Rub the alien's teeth until they are all clean",
     world: "talk", worlds: ["talk", "dinner", "calm"], bg: "day", voice: ["brush", "topteeth", "bottomteeth", "allclean"],
     icon: function () { return HW.img("toothbrush"); },
     start: function (g) {
@@ -206,7 +206,7 @@
   var BOARDS = [["111111", "111111", "111111", "111111", "111111", "111111"], ["011011", "111111", "111111", "011110", "001100", ""], ["001100", "011110", "111111", "111111", "011110", "001100"]];
   var WIDE = [["11111111", "11111111", "11111111", "11111111"], ["01100110", "11111111", "01111110", "00011000"], ["00111100", "11111111", "11111111", "00111100"]];
   HW.registerGame({
-    id: "popit", title: "Pop it", desc: "Pop every bubble, then flip it over and pop them again", isNew: true,
+    id: "popit", title: "Pop it", desc: "Pop every bubble, then flip it over and pop them again",
     world: "calm", worlds: ["calm", "dinner", "shapes"], bg: "space", voice: ["pop", "flip"].concat(ROWS.map(function (r) { return r[0]; })),
     icon: function () { return HW.svgEl(popIcon()); },
     start: function (g) {

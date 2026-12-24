@@ -6,7 +6,7 @@ Open it at https://cawconsultancy-dev.github.io/harrisons-world/
 
 ## What it is
 
-- 61 short games with big pictures, one clear spoken word at a time, and lots of praise.
+- 65 short games with big pictures, one clear spoken word at a time, and lots of praise.
 - A Dinner time world of calm games that need only one finger.
 - A Talking world: I want, Where is teddy?, Brush your teeth, Touch your nose, farm animals, feelings, and more.
 - No timers in the games, no scores, no losing. A "wrong" tap just wiggles and the right picture glows.
@@ -22,7 +22,7 @@ Open it at https://cawconsultancy-dev.github.io/harrisons-world/
 
 ## Privacy
 
-No accounts, adverts, cookies, analytics, tracking, or links to other sites. The microphone is used only in Planet studio and Birthday party, only if the microphone is allowed when the tablet asks, and nothing it hears leaves the tablet. If "This tablet" is chosen as the voice, the tablet speaks the words itself, and some tablets use the internet for that. Settings are saved only on the tablet using it. GitHub Pages, as the host, keeps visitor IP addresses in its own security logs.
+No accounts, adverts, cookies, analytics, tracking, or links to other sites. The microphone is used only in Planet studio, in Birthday party, and when a grown-up records a name or word in the grown-ups area, only if the microphone is allowed when the tablet asks, and nothing it hears leaves the tablet. Photos and recordings added for My family and My words are kept in the tablet's own storage (IndexedDB) and are never uploaded, so they are not in this repository. If "This tablet" is chosen as the voice, or a name or word is added without a recording, the tablet speaks the words itself, and some tablets use the internet for that. Settings are saved only on the tablet using it. GitHub Pages, as the host, keeps visitor IP addresses in its own security logs.
 
 ## Credits and licences
 

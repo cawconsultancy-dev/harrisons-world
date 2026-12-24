@@ -27,15 +27,18 @@
 
   function visibleGames() { return HW.games.filter(function (g) { return HW.settings.hidden.indexOf(g.id) < 0; }); }
   function todayGame() {
-    var vis = visibleGames(); if (!vis.length) return null;
+    /* the word boards and family photos are always one tap away, so they are never the game of the day */
+    var vis = visibleGames().filter(function (g) { return !g.tool || HW.settings.today === g.id; }); if (!vis.length) return null;
     if (HW.settings.today !== "auto" && HW.gameById[HW.settings.today] && vis.indexOf(HW.gameById[HW.settings.today]) >= 0) return HW.gameById[HW.settings.today];
-    /* while there are new games, the big game on the home screen is one of those */
-    var fresh = vis.filter(function (g) { return g.isNew; }); if (fresh.length) vis = fresh;
+    /* while there are a few new games, the big game on the home screen is one of those */
+    var fresh = vis.filter(function (g) { return g.isNew; }); if (fresh.length > 2) vis = fresh;
     var d = new Date(), day = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
     return vis[day % vis.length];
   }
 
+  var endRec = null; /* stops a recording if the page is left half way through one */
   function clear() {
+    if (endRec) { endRec(); endRec = null; }
     if (kit) { kit.stop(); kit = null; }
     app.innerHTML = "";
   }
@@ -158,6 +161,11 @@
     clear(); current = "home";
     var s = (backdrop(), HW.el("div", "screen scroll home fade-in", app));
     s.appendChild(header(true));
+    if (HW.settings.hidden.indexOf("mywords") < 0) {
+      var wb = HW.el("button", "words-bar", s); wb.setAttribute("aria-label", "My words"); ["more", "help", "stop"].forEach(function (k) { wb.appendChild(HW.img(k)); }); HW.el("span", "", wb).textContent = "My words";
+      HW.onPress(wb, function () { startGame(HW.gameById.mywords); }, 1200);
+    }
+    if (HW.settings.simpleHome) { simpleGrid(HW.el("div", "simple", s)); return; }
     var tg = todayGame();
     if (tg) {
       var hero = HW.el("div", "hero", s);
@@ -206,6 +214,20 @@
     var i = document.createElement("img"); i.className = "shot"; i.alt = ""; i.draggable = false; i.loading = "lazy"; i.decoding = "async"; i.src = "img/g/" + g.id + ".webp";
     i.onerror = function () { if (i.parentNode) i.parentNode.replaceChild(g.icon(), i); };
     return i;
+  }
+
+  /* the simpler home screen: up to four big pictures that a grown-up picks */
+  function simpleGames() {
+    var ids = HW.settings.simpleIds.filter(function (id) { return HW.gameById[id]; });
+    if (!ids.length) ids = visibleGames().filter(function (g) { return !g.tool; }).slice(0, 4).map(function (g) { return g.id; });
+    return ids.slice(0, 4).map(function (id) { return HW.gameById[id]; });
+  }
+  function simpleGrid(box) {
+    var l = simpleGames(); box.classList.add("n" + l.length);
+    l.forEach(function (g) {
+      var c = HW.el("button", "simple-card lip-" + g.world, box); c.setAttribute("aria-label", g.title); var t = HW.el("div", "card-top " + worldClass(g.world), c); t.appendChild(shot(g)); HW.el("div", "card-title", c).textContent = g.title;
+      HW.onPress(c, function () { startGame(g); }, 1200);
+    });
   }
 
   function fillGrid(grid) {
@@ -274,7 +296,7 @@
 
   /* ---------- grown-ups area ---------- */
   var SHARE_ICON = '<svg viewBox="0 0 48 48"><circle cx="35" cy="11" r="6" fill="none" stroke="#fff" stroke-width="4"/><circle cx="13" cy="24" r="6" fill="none" stroke="#fff" stroke-width="4"/><circle cx="35" cy="37" r="6" fill="none" stroke="#fff" stroke-width="4"/><path d="M18 21l12-7M18 27l12 7" stroke="#fff" stroke-width="4"/></svg>';
-  function renderGrownUps() {
+  function renderGrownUps(goTo) {
     clear(); current = "grownups";
     var s = HW.el("div", "screen scroll gu fade-in", app);
     var head = HW.el("div", "gu-head", s);
@@ -354,6 +376,35 @@
 
     row("Gentle finish", "Five stars go out one by one, then the sleepy moon says all done. It starts again when you press Back to games here, or when the app is closed and opened again.", seg("finishAfter", [[0, "Off"], [10, "10 min"], [20, "20 min"], [30, "30 min"]], newSession)).classList.add("voice-row");
 
+    card("Home screen");
+    para("If a whole page of games is too much, show him just a few big pictures and pick them yourself. If every picture is set to None, he sees the first four games.");
+    var picks = HW.el("div", "gu-picks");
+    row("What he sees", null, seg("simpleHome", [[false, "All games"], [true, "A few pictures"]], function () { if (HW.settings.simpleHome && !HW.settings.simpleIds.length) { HW.settings.simpleIds = simpleGames().map(function (g) { return g.id; }); HW.saveSettings(); } paintPicks(); }));
+    cur.appendChild(picks);
+    function paintPicks() {
+      picks.innerHTML = ""; picks.style.display = HW.settings.simpleHome ? "" : "none";
+      for (var i = 0; i < 4; i++) (function (i) {
+        var l = HW.el("label", "", picks); HW.el("span", "", l).textContent = "Picture " + (i + 1); var q = HW.el("select", "", l), o = HW.el("option", "", q); o.value = ""; o.textContent = "None";
+        HW.games.forEach(function (g) { var p = HW.el("option", "", q); p.value = g.id; p.textContent = g.title; }); q.value = HW.settings.simpleIds[i] || "";
+        q.addEventListener("change", function () { var now = [].slice.call(picks.querySelectorAll("select")).map(function (x) { return x.value; }); HW.settings.simpleIds = now.filter(function (v, j) { return v && now.indexOf(v) === j; }); HW.saveSettings(); paintPicks(); });
+      })(i);
+    }
+    paintPicks();
+
+    var fam = card("My family"); fam.id = "gu-family";
+    para("Add up to " + HW.album.max.face + " faces for the My family game. Record the name in your own voice if you can. Without a recording, the tablet's own voice reads it. Photos and recordings stay on this tablet and are never sent anywhere, so they need adding on each tablet he uses. Please check that his parents are happy with each photo.");
+    albumCard("face");
+
+    card("My words");
+    para("Choose which buttons are on his board. Fewer is easier, and each word always stays in the same order. If he sees a speech and language therapist, ask which words and pictures to use. If every word is switched off, the board shows More, Help, Stop, and All done.");
+    var wl = HW.el("div", "gu-games", cur);
+    HW.BOARD.forEach(function (k) {
+      var b = HW.el("button", "gu-game" + (HW.settings.words.indexOf(k) >= 0 ? " on" : ""), wl), gi = HW.el("div", "gi w-word", b); gi.appendChild(HW.img(k === "play" ? "teddy" : k)); HW.el("span", "", b).textContent = HW.word(k).replace(/[.!]+$/, ""); HW.el("span", "tick", b);
+      HW.onPress(b, function () { var i = HW.settings.words.indexOf(k); if (i >= 0) HW.settings.words.splice(i, 1); else HW.settings.words.push(k); HW.saveSettings(); b.classList.toggle("on", i < 0); }, 300);
+    });
+    para("You can also add up to " + HW.album.max.word + " of your own, such as a favourite toy or snack, with a photo and your voice.");
+    albumCard("word");
+
     card("Which games show");
     para("Fewer games means fewer choices for him. Tap a game to show or hide it.");
     var gl = HW.el("div", "gu-games", cur);
@@ -370,6 +421,9 @@
 
     card("Playing together");
     list([
+      "Use My words all day, not only at play time. Tap a word yourself as you say it, so he sees how it works.",
+      "In First, then, press and hold \u201cHold to change\u201d to pick the two pictures, then tap the green tick together when each one is finished.",
+      "In My turn, your turn, wait for your turn even when he is quick. If he taps for you, that is fine too.",
       "Sit with him when you can. Say the word with the voice, then pause and give him time to try.",
       "Copy what he does and enjoy it with him. There is no right or wrong way to play.",
       "In Ready, steady, go!, wait after \u201csteady\u201d so he can say \u201cgo\u201d before you tap.",
@@ -424,12 +478,70 @@
     offlineStatus(off.querySelector("span"));
 
     card("Privacy");
-    para("Harrison's World has no accounts, adverts, cookies, tracking, or links to other websites. The microphone is used only in Planet studio and Birthday party, only if the microphone is allowed when the tablet asks, and nothing it hears leaves the tablet. If you choose \u201cThis tablet\u201d as the voice, the words are spoken by the tablet itself, and some tablets use the internet for that. Your settings are saved only on this tablet. The website host (GitHub) keeps visitor IP addresses in its own security logs.");
+    para("Harrison's World has no accounts, adverts, cookies, tracking, or links to other websites. The photos and recordings you add for My family and My words are kept in this tablet's own storage. Use Remove next to each one to delete it for certain, because taking the app off some tablets can leave its data behind. The microphone is used only in Planet studio, in Birthday party, and when you record a name or word here, only if the microphone is allowed when the tablet asks, and nothing it hears leaves the tablet. If you choose \u201cThis tablet\u201d as the voice, the words are spoken by the tablet itself, and some tablets use the internet for that. A name or word you add without a recording is always read by the tablet\u2019s own voice, so record your own if you want to be sure it stays on the tablet. Your settings are saved only on this tablet. The website host (GitHub) keeps visitor IP addresses in its own security logs.");
 
+    if (goTo === "family") setTimeout(function () { fam.scrollIntoView(); s.scrollTop -= 90; }, 60);
     card("About");
     var credits = HW.el("p", "", cur);
     credits.textContent = "Version " + HW.version + ". Music is composed by the app as it plays. Isabella, George, and Emma are computer voices (Kokoro, Apache 2.0 licence). " +
       "The 3D-style pictures are Fluent Emoji by Microsoft (MIT licence). The planets are made from maps by Solar System Scope, Oleg Pluton (Venus), licensed under CC BY 4.0, and Ruslan Kabatsayev (the Moon), CC BY-SA 4.0. Font: Fredoka, SIL Open Font Licence. 3D drawing by three.js (MIT licence). The scenes, car, train, station, building blocks, ball run, alien, comet, sea animals, shapes, weather, feelings faces, the child to dress, and colouring pictures are original drawings.";
+  }
+
+  /* the photos and recorded words a grown-up adds */
+  function albumCard(kind) {
+    var box = HW.el("div", "alb", app.querySelector(".gu-body").lastChild), what = kind === "face" ? "a person" : "a word", alive = function () { return box.isConnected; };
+    HW.album.ready.then(paint);
+    function paint(note) {
+      if (!alive()) return; box.innerHTML = ""; var l = HW.album.list(kind);
+      l.forEach(function (it) {
+        var d = HW.el("div", "alb-item", box), i = HW.el("img", "", d); i.alt = ""; i.src = it.photo; var t = HW.el("div", "alb-t", d); HW.el("b", "", t).textContent = it.name; HW.el("small", "", t).textContent = it.audio ? "Your voice" : "The tablet's voice";
+        btn(d, "Play", "", function () { HW.audio.unlock(); if (!HW.settings.voice) { t.lastChild.textContent = "Spoken words are switched off"; return; } HW.album.say(it); }); btn(d, "Change", "", function () { edit(it); });
+        var del = btn(d, "Remove", "red", function () { if (del._sure) { HW.album.remove(it.id).then(paint, function () { paint("That could not be removed. Please try again."); }); return; } del._sure = true; del.textContent = "Tap again to remove"; setTimeout(function () { if (del.isConnected) { del._sure = false; del.textContent = "Remove"; } }, 4000); });
+      });
+      if (l.length < HW.album.max[kind]) btn(box, "Add " + what, "add", function () { edit(null); }); else HW.el("p", "sub", box).textContent = "That's all " + l.length + " places used. Remove one to add another.";
+      if (typeof note === "string") HW.el("p", "sub", box).textContent = note;
+    }
+    function btn(p, text, cls, fn) { var b = HW.el("button", "alb-b " + (cls || ""), p); b.textContent = text; HW.onPress(b, fn, 350); return b; }
+    function edit(it) {
+      box.innerHTML = ""; var d = HW.el("div", "alb-edit", box), im = null, at = [0.5, 0.42], zoom = 1, photo = it ? it.photo : "", sound = it ? it.audio : null, rec = null, stopAt = null;
+      var frame = HW.el("div", "alb-photo", d), side = HW.el("div", "alb-side", d), say = HW.el("p", "sub", side), file = HW.el("input", "", side); file.type = "file"; file.accept = "image/*"; file.setAttribute("aria-label", "Choose a photo");
+      var tools = HW.el("div", "alb-row", side), near = btn(tools, "Closer", "", function () { zoom = zoom >= 3 ? 1 : zoom + 0.5; cut(); }); near.style.display = "none";
+      var nm = HW.el("input", "alb-name", side); nm.type = "text"; nm.maxLength = 18; nm.placeholder = kind === "face" ? "Name, such as Mummy" : "Word, such as Biscuit"; nm.autocomplete = "off"; nm.value = it ? it.name : "";
+      var rr = HW.el("div", "alb-row", side), rb = btn(rr, sound ? "Record again" : "Record the name", "rec", record), pb = btn(rr, "Play it", "", function () { HW.audio.unlock(); if (!HW.settings.voice) { tell("Spoken words are switched off, near the top of this page, so nothing will play."); return; } if (sound) HW.audio.playRecording(sound).then(function (ok) { if (!ok) tell("That recording was silent. Try again a little closer."); }); }), xb = btn(rr, "No recording", "", function () { sound = null; showSound(); });
+      var end = HW.el("div", "alb-row", side); btn(end, "Save", "add", keep); btn(end, "Cancel", "", function () { stopRec(); paint(); });
+      function tell(t) { say.textContent = t; }
+      function showSound() { rb.textContent = sound ? "Record again" : "Record the name"; pb.style.display = xb.style.display = sound ? "" : "none"; }
+      function show() { frame.innerHTML = ""; if (photo) { var i = HW.el("img", "", frame); i.alt = ""; i.src = photo; } else HW.el("span", "", frame).textContent = "Photo"; }
+      function cut() { if (!im) return; photo = HW.album.square(im, at[0], at[1], zoom); show(); }
+      file.addEventListener("change", function () {
+        var f = file.files && file.files[0]; if (!f) return; tell("Opening the photo\u2026"); var rd = new FileReader();
+        rd.onerror = function () { tell("That photo could not be opened. Please try another."); };
+        rd.onload = function () { var i = new Image(); i.onerror = rd.onerror; i.onload = function () { if (!alive()) return; im = i; at = [0.5, 0.42]; zoom = 1; cut(); near.style.display = ""; tell("Tap the face to centre it. Closer zooms in."); }; i.src = rd.result; }; rd.readAsDataURL(f);
+      });
+      frame.addEventListener("click", function (e) {
+        if (!im) { file.click(); return; } var r = frame.getBoundingClientRect(), w = im.naturalWidth, h = im.naturalHeight, s = Math.min(w, h) / zoom, x = Math.max(0, Math.min(w - s, at[0] * w - s / 2)), y = Math.max(0, Math.min(h - s, at[1] * h - s / 2));
+        at = [(x + (e.clientX - r.left) / r.width * s) / w, (y + (e.clientY - r.top) / r.height * s) / h]; cut();
+      });
+      function stopRec() { clearTimeout(stopAt); if (rec) { var q = rec; rec = null; try { q.stop(); } catch (e) {} } HW.mic.stop(); rb.classList.remove("on"); }
+      endRec = function () { stopRec(); };
+      function record() {
+        if (rec) { var q = rec; clearTimeout(stopAt); try { q.stop(); } catch (e) {} return; }
+        if (!window.MediaRecorder) { tell("This tablet can't record here. Its own voice will read the name."); return; }
+        HW.audio.unlock(); HW.audio.stopVoice(); tell("Asking for the microphone\u2026");
+        HW.mic.start().then(function (ok) {
+          if (!alive() || !d.isConnected) { HW.mic.stop(); return; } if (!ok) { tell("The microphone is not allowed. You can turn it on in the tablet's settings, or leave it and the tablet's voice will read the name."); return; }
+          var bits = [], r; try { r = new MediaRecorder(HW.mic.stream()); } catch (e) { HW.mic.stop(); tell("This tablet can't record here. Its own voice will read the name."); return; }
+          rec = r; r.ondataavailable = function (e) { if (e.data && e.data.size) bits.push(e.data); };
+          r.onstop = function () { var mine = rec === r; rec = null; HW.mic.stop(); rb.classList.remove("on"); if (!mine) return; new Blob(bits, { type: r.mimeType }).arrayBuffer().then(function (b) { if (b.byteLength < 200) { tell("Nothing was recorded. Please try again."); return; } sound = b; showSound(); tell("Recorded. Tap Play it to hear it."); }); };
+          r.start(); rb.textContent = "Stop"; rb.classList.add("on"); tell("Say it now, then tap Stop."); stopAt = setTimeout(function () { if (rec === r) { try { r.stop(); } catch (e) {} } }, 5000);
+        });
+      }
+      function keep() {
+        var n = nm.value.trim(); if (rec) { tell("Tap Stop first."); return; } if (!photo) { tell("Choose a photo first."); return; } if (!n) { tell("Type the name first."); nm.focus(); return; }
+        HW.album.save({ id: it ? it.id : 0, kind: kind, name: n, photo: photo, audio: sound }).then(function () { paint(n + " is saved on this tablet."); }, function () { tell("There was no room to save that. Remove one, or free up some space on the tablet."); });
+      }
+      show(); showSound(); tell(it ? "Tap Choose file for a new photo, or change the name or recording." : "Choose a photo, or take one now.");
+    }
   }
 
   function offlineStatus(el) {
@@ -462,9 +574,9 @@
   });
 
   HW.startGameById = function (id) { if (HW.gameById[id]) startGame(HW.gameById[id]); };
-  HW.go = function (screen) {
+  HW.go = function (screen, part) {
     if (screen === "home") { if (inGame && pushedGame) { HW.leaveGame(); return; } renderHome(); }
-    else if (screen === "grownups") renderGrownUps();
+    else if (screen === "grownups") { inGame = false; if (pushedGame) { pushedGame = false; try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} } renderGrownUps(part); }
     else renderHome();
   };
 

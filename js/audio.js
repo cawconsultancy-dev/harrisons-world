@@ -251,11 +251,11 @@
   var talking = null, ttsReady = false, ttsFails = 0, endTalk = null, cancelled = -1000;
   function hushTablet() { var f = endTalk; talking = null; endTalk = null; cancelled = performance.now(); try { tts.cancel(); } catch (e) {} if (f) f(null); }
   /* tablets only let a page speak after it has spoken once inside a finished tap */
-  function readyTablet() { if (!tts || ttsReady || voiceName() !== "tablet") return; ttsReady = true; try { var u = new SpeechSynthesisUtterance(" "); u.volume = 0; tts.speak(u); } catch (e) {} }
+  function readyTablet() { if (!tts || ttsReady || (voiceName() !== "tablet" && !(HW.album && HW.album.needsVoice()))) return; ttsReady = true; try { var u = new SpeechSynthesisUtterance(" "); u.volume = 0; tts.speak(u); } catch (e) {} }
   ["pointerup", "touchend", "click"].forEach(function (n) { document.addEventListener(n, function () { if (started) readyTablet(); }, true); });
-  function sayTablet(key) {
+  function sayTablet(key, asTyped) {
     return new Promise(function (res) {
-      var u = new SpeechSynthesisUtterance(HW.word(key)), v = tabletVoice(), begun = false, over = false, t1, t2;
+      var u = new SpeechSynthesisUtterance(asTyped ? key : HW.word(key)), v = tabletVoice(), begun = false, over = false, t1, t2;
       u.lang = "en-GB"; if (v) { u.voice = v; u.lang = v.lang; } u.rate = HW.settings.voiceSpeed === "slower" ? 0.72 : 0.9;
       function end(ok) { if (over) return; over = true; clearTimeout(t1); clearTimeout(t2); if (talking === u) { talking = null; endTalk = null; } res(ok); }
       u.onstart = function () { begun = true; }; u.onend = function () { end(true); }; u.onerror = function () { end(begun); };
@@ -300,6 +300,31 @@
         setTimeout(finish, buf.duration * 1000 + 1500);
         s.start();
       }).catch(done); }
+    });
+  }
+
+  /* a word or a name that a grown-up recorded. Quiet at the start and end is skipped, and a quiet recording is turned up */
+  function playRecording(bytes) {
+    return new Promise(function (resolve) {
+      if (!ctx || !started || !HW.settings.voice || document.hidden) { setTimeout(function () { resolve(true); }, 350); return; }
+      stopVoice(); var mine = function () { resolve(true); }; currentResolve = mine;
+      decode(bytes.slice(0)).then(function (buf) {
+        if (currentResolve !== mine) return;
+        var d = buf.getChannelData(0), n = d.length, peak = 0, i, w = Math.floor(buf.sampleRate * 0.01); for (i = 0; i < n; i++) if (Math.abs(d[i]) > peak) peak = Math.abs(d[i]);
+        if (peak < 0.004) { currentResolve = null; resolve(false); return; }
+        var a = 0, b = n; while (a < n - w && Math.abs(d[a]) < peak * 0.08) a++; while (b > a + w && Math.abs(d[b - 1]) < peak * 0.05) b--;
+        var from = Math.max(0, a / buf.sampleRate - 0.08), len = Math.min(buf.duration - from, b / buf.sampleRate - from + 0.18), s = ctx.createBufferSource(), v = ctx.createGain(); v.gain.value = Math.min(6, 0.75 / peak); s.buffer = buf; s.connect(v); v.connect(voiceBus); current = s; duck(true);
+        function finish() { if (current === s) { current = null; duck(false); } if (currentResolve === mine) { currentResolve = null; mine(); } }
+        s.onended = finish; setTimeout(finish, len * 1000 + 1500); s.start(0, from, len);
+      }).catch(function () { if (currentResolve === mine) { currentResolve = null; resolve(false); } });
+    });
+  }
+  /* a name with no recording: the tablet's own voice reads it */
+  function sayText(text) {
+    return new Promise(function (resolve) {
+      if (!tts || !started || !HW.settings.voice || document.hidden) { setTimeout(resolve, 350); return; }
+      stopVoice(); var mine = resolve; currentResolve = mine; duck(true);
+      sayTablet(text, true).then(function () { if (currentResolve === mine) { currentResolve = null; duck(false); mine(); } });
     });
   }
 
@@ -453,7 +478,7 @@
   HW.mic = { start: micStart, level: micLevel, stop: micStop, stream: function () { return mic.stream; } };
 
   HW.audio = {
-    unlock: unlock, say: say, stopVoice: stopVoice, preload: preload, sfx: sfx, hush: hush, tune: tune, stopTune: stopTune, holdMusic: holdMusic,
+    unlock: unlock, say: say, playRecording: playRecording, sayText: sayText, stopVoice: stopVoice, preload: preload, sfx: sfx, hush: hush, tune: tune, stopTune: stopTune, holdMusic: holdMusic,
     voices: VOICES, retryTablet: function () { ttsFails = 0; }, voiceName: voiceName, saveVoice: saveVoice, isSpeaking: function () { return !!current || !!talking; },
     applyMusic: applyMusic, isStarted: function () { return started; },
     /* used only by the automated checks to record a sample of the sound */

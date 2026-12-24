@@ -2,13 +2,14 @@
 (function () {
   "use strict";
   var HW = (window.HW = window.HW || {});
-  HW.version = "1.5.1";
+  HW.version = "1.6.0";
 
   /* ---------- settings: stored only on this tablet ---------- */
   var DEFAULTS = {
     music: true, musicVol: "quiet", voice: true, voiceSpeed: "normal", voiceName: "isabella", sfx: true,
     choices: 2, countTo: 3, motion: "normal", finishAfter: 0,
-    hidden: [], today: "auto", recent: []
+    hidden: [], today: "auto", recent: [],
+    words: ["more", "help", "stop", "alldone", "drink", "eat", "toilet", "hug"], firstthen: ["teeth", "games"], simpleHome: false, simpleIds: []
   };
   var KEY = "hw-settings-v1";
   function load() {
@@ -128,6 +129,7 @@
     g.guard = function (p) { return p.then(function (v) { return g.alive ? v : never; }); };
     /* the game's name is spoken first; game words wait for it to finish */
     g.say = function (key) { return g.alive ? g.guard(introDone.then(function () { return g.alive ? HW.audio.say(key) : never; })) : never; };
+    g.ready = function () { return g.alive ? g.guard(introDone) : never; };
     g.el = function (tag, cls, parent, html) { return HW.el(tag, cls, parent || stage, html); };
     g.tap = function (el, fn, gap) {
       return HW.onTap(el, function (ev) { if (!g.alive) return; fn(ev); }, gap);
@@ -140,8 +142,8 @@
     var bar = stage.parentNode && stage.parentNode.querySelector(".topbar-title");
     var wordEl = bar ? bar.querySelector(".tb-word") : HW.el("div", "word-label", stage);
     var labelTimer = null;
-    g.show = function (key, ms) {
-      wordEl.textContent = HW.word(key).replace(/\.+$/, "");
+    g.show = function (key, ms, asTyped) {
+      wordEl.textContent = (asTyped ? key : HW.word(key)).replace(/\.+$/, "");
       wordEl.classList.toggle("long", wordEl.textContent.length > 12); /* a whole sentence still fits on a phone */
       HW.fitText(wordEl);
       (bar || wordEl).classList.add(bar ? "showing" : "show");
