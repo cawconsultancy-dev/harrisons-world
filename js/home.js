@@ -154,6 +154,7 @@
 
   /* ---------- home screen ---------- */
   function renderHome() {
+    if (HW.swapVersion && HW.swapVersion()) return;
     clear(); current = "home";
     var s = (backdrop(), HW.el("div", "screen scroll home fade-in", app));
     s.appendChild(header(true));
@@ -472,11 +473,27 @@
   window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); HW.installPrompt = e; });
   HW.saveSettings();
   if (location.hash) { try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
+  /* On an iPhone with the app on the Home Screen, the page is measured short by the height of the status bar, which
+     leaves an empty strip at the bottom. When that happens the app is given the full height of the screen. */
+  function fullHeight() {
+    var root = document.getElementById("app"), w = window.innerWidth, sw = window.screen.width, sh = window.screen.height, up = w < window.innerHeight;
+    var fw = up ? Math.min(sw, sh) : Math.max(sw, sh), fh = up ? Math.max(sw, sh) : Math.min(sw, sh), gap = fh - window.innerHeight;
+    var t = document.createElement("div"); t.style.cssText = "position:fixed;top:0;width:0;height:env(safe-area-inset-top,0px)"; document.body.appendChild(t); var top = t.offsetHeight; t.remove();
+    root.style.height = window.navigator.standalone === true && w === fw && top > 0 && gap > 0 && gap <= top + 2 ? fh + "px" : "";
+  }
+  fullHeight(); window.addEventListener("resize", fullHeight); window.addEventListener("orientationchange", function () { setTimeout(fullHeight, 400); });
+
   renderHome();
 
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
     window.addEventListener("load", function () {
-      navigator.serviceWorker.register("sw.js").then(function (reg) {
+      var had = !!navigator.serviceWorker.controller, ready = false, swapped = false;
+      /* a new version has been saved: change over on the home screen only, never in the middle of a game */
+      HW.swapVersion = function () { if (!ready || swapped) return false; swapped = true; location.reload(); return true; };
+      navigator.serviceWorker.addEventListener("controllerchange", function () { if (!had) { had = true; return; } ready = true; if (current === "home") HW.swapVersion(); });
+      navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (reg) {
+        /* an app left open looks for a new version when it is picked up again */
+        var seen = Date.now(); document.addEventListener("visibilitychange", function () { if (!document.hidden && Date.now() - seen > 600000) { seen = Date.now(); reg.update().catch(function () {}); } });
         fetch("precache-count.json").then(function (r) { return r.json(); }).then(function (j) { window.HW_PRECACHE_COUNT = j.count; }).catch(function () {});
         /* top up a picked voice with any new words */
         setTimeout(function () { HW.audio.saveVoice().catch(function () {}); }, 9000);

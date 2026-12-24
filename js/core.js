@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var HW = (window.HW = window.HW || {});
-  HW.version = "1.5.0";
+  HW.version = "1.5.1";
 
   /* ---------- settings: stored only on this tablet ---------- */
   var DEFAULTS = {
