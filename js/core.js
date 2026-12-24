@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var HW = (window.HW = window.HW || {});
-  HW.version = "1.4.0";
+  HW.version = "1.5.0";
 
   /* ---------- settings: stored only on this tablet ---------- */
   var DEFAULTS = {
@@ -87,7 +87,7 @@
   /* Images: emoji artwork files or inline art */
   HW.img = function (name, cls) {
     var i = document.createElement("img");
-    i.src = "img/e/" + name + ".svg";
+    i.src = "img/e/" + name + ".webp";
     i.alt = "";
     i.draggable = false;
     if (cls) i.className = cls;
@@ -102,9 +102,18 @@
   };
 
   /* ---------- the shared game kit ---------- */
+  /* a planet picture that cannot load is taken away, leaving the plain ball behind it */
+  document.addEventListener("error", function (e) { if (e.target && e.target.tagName === "image") e.target.remove(); }, true);
+
   HW.games = [];
   HW.gameById = {};
   HW.registerGame = function (def) { HW.games.push(def); HW.gameById[def.id] = def; };
+
+  /* a long word gets smaller until all of it fits, so it is never cut off on a phone */
+  HW.fitText = function (el) {
+    el.style.fontSize = ""; if (!el.clientWidth || el.scrollWidth <= el.clientWidth) return;
+    var z = parseFloat(getComputedStyle(el).fontSize), n = 0; while (el.scrollWidth > el.clientWidth && z > 11 && n++ < 40) { z *= 0.94; el.style.fontSize = z + "px"; }
+  };
 
   HW.makeKit = function (stage, def, intro) {
     var g = { alive: true, stage: stage, def: def, busy: false, timers: [], cleanups: [], resizers: [] };
@@ -134,6 +143,7 @@
     g.show = function (key, ms) {
       wordEl.textContent = HW.word(key).replace(/\.+$/, "");
       wordEl.classList.toggle("long", wordEl.textContent.length > 12); /* a whole sentence still fits on a phone */
+      HW.fitText(wordEl);
       (bar || wordEl).classList.add(bar ? "showing" : "show");
       clearTimeout(labelTimer);
       labelTimer = setTimeout(function () { (bar || wordEl).classList.remove(bar ? "showing" : "show"); }, ms || 2200);

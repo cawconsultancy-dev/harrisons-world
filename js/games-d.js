@@ -196,7 +196,6 @@
     icon: function () { return HW.svgEl(A.block("#e2574c", 1)); },
     start: function (g) {
       var COLS = ["#e2574c", "#f2c53d", "#3f7fdc", "#4caf62", "#8e5cc7"], blocks = [], state = "build";
-      var floor = g.el("div", "abs"); floor.style.cssText = "left:0;right:0;bottom:0;height:12%;background:#d8b98d;border-top:6px solid #c9a678";
       var ghost = g.el("div", "abs ghost-block glow-soft");
       function geo() { var s = g.size(), size = Math.min(s.h * 0.14, s.w * 0.22, 110); return { s: s, size: size, x: s.w / 2 - size / 2, base: s.h * 0.88 }; }
       function placeGhost() {

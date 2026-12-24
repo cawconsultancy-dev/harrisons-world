@@ -1,5 +1,5 @@
 /* Harrison's World: original drawings (planets, the car, the alien and props).
-   Fruit, veg and a few vehicles use Twemoji artwork files (CC-BY 4.0). */
+   Fruit, veg, animals and other everyday things are Fluent Emoji files (MIT licence). */
 (function () {
   "use strict";
   var HW = window.HW;
@@ -18,80 +18,13 @@
   }
 
   /* ---------- planets of our solar system ---------- */
+  /* real maps of each planet, turned into lit balls (see img/p and the credits in README) */
+  /* a plain ball sits behind each planet picture, in case the picture is slow or missing */
+  var FLAT = { sun: "#ffb52e", mercury: "#9d9690", venus: "#e3c07a", earth: "#3f7fc4", moon: "#b9b9bd", mars: "#c5673f", jupiter: "#d3b08a", saturn: "#e0c592", uranus: "#9fdde2", neptune: "#4a73d8" };
   A.planet = function (name) {
-    var g = id("g"), s = id("s"), c = id("c"), r = 78, defs, body;
-    var clip = '<clipPath id="' + c + '"><circle cx="100" cy="100" r="' + r + '"/></clipPath>';
-    var shade = '<circle cx="100" cy="100" r="' + r + '" fill="url(#' + s + ')"/>';
-    switch (name) {
-      case "sun":
-        var h = id("h");
-        defs = '<radialGradient id="' + h + '"><stop offset=".6" stop-color="#ffd36b" stop-opacity=".5"/><stop offset="1" stop-color="#ffd36b" stop-opacity="0"/></radialGradient>' + grad(g, "#fff4b8", "#ffc84a", "#f39a2b");
-        body = '<circle cx="100" cy="100" r="99" fill="url(#' + h + ')"/><circle cx="100" cy="100" r="70" fill="url(#' + g + ')"/>' +
-          '<circle cx="78" cy="80" r="9" fill="#fff6c8" opacity=".35"/><circle cx="120" cy="118" r="12" fill="#f7a93a" opacity=".35"/>';
-        return svg("0 0 200 200", body, defs);
-      case "mercury":
-        defs = grad(g, "#cdb7a2", "#9a8069", "#6b5645") + shadeDef(s) + clip;
-        body = '<circle cx="100" cy="100" r="' + r + '" fill="url(#' + g + ')"/><g clip-path="url(#' + c + ')" fill="#5a4636" opacity=".35">' +
-          '<circle cx="72" cy="78" r="12"/><circle cx="128" cy="70" r="7"/><circle cx="118" cy="128" r="15"/><circle cx="70" cy="132" r="8"/><circle cx="150" cy="104" r="6"/><circle cx="96" cy="104" r="5"/></g>' + shade;
-        return svg("0 0 200 200", body, defs);
-      case "venus":
-        defs = grad(g, "#fbecc4", "#e6c17d", "#c79a52") + shadeDef(s) + clip;
-        body = '<circle cx="100" cy="100" r="' + r + '" fill="url(#' + g + ')"/><g clip-path="url(#' + c + ')" fill="none" stroke="#fff6dc" stroke-width="9" stroke-linecap="round" opacity=".45">' +
-          '<path d="M24 80c30-14 60 10 90-4s50-10 70 0"/><path d="M20 118c34-10 54 12 88 2s52-16 76-4"/><path d="M40 150c26-6 40 6 66 2"/></g>' + shade;
-        return svg("0 0 200 200", body, defs);
-      case "earth":
-        defs = grad(g, "#7cc3f5", "#3f85d1", "#2a5ea8") + shadeDef(s) + clip;
-        body = '<circle cx="100" cy="100" r="' + r + '" fill="url(#' + g + ')"/><g clip-path="url(#' + c + ')">' +
-          '<path d="M52 56c14-10 34-8 40 4s-6 18 2 28-4 22-18 20-16-14-26-16-16-12-12-22 6-10 14-14z" fill="#6cc070"/>' +
-          '<path d="M118 92c10-8 30-6 38 6s4 30-6 38-22 20-34 12 2-18-4-28-4-20 6-28z" fill="#66b86a"/>' +
-          '<path d="M96 150c10-4 24-2 30 4s-4 12-16 12-22-10-14-16z" fill="#7bc77b"/>' +
-          '<path d="M60 34c20-8 54-8 76 2" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity=".7" fill="none"/>' +
-          '<path d="M30 108c16-6 30-4 40 2M130 64c14-4 26-2 36 4M84 128c18-4 34-2 46 4" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".55" fill="none"/></g>' + shade;
-        return svg("0 0 200 200", body, defs);
-      case "moon":
-        defs = grad(g, "#f6f6f8", "#cfd1d8", "#a6a9b2") + shadeDef(s) + clip;
-        body = '<circle cx="100" cy="100" r="' + r + '" fill="url(#' + g + ')"/><g clip-path="url(#' + c + ')" fill="#9a9da7" opacity=".4">' +
-          '<circle cx="74" cy="76" r="14"/><circle cx="130" cy="84" r="9"/><circle cx="112" cy="132" r="16"/><circle cx="66" cy="126" r="7"/><circle cx="148" cy="122" r="6"/></g>' + shade;
-        return svg("0 0 200 200", body, defs);
-      case "mars":
-        defs = grad(g, "#f4a072", "#d2683b", "#a4472a") + shadeDef(s) + clip;
-        body = '<circle cx="100" cy="100" r="' + r + '" fill="url(#' + g + ')"/><g clip-path="url(#' + c + ')">' +
-          '<path d="M40 92c20-10 34 4 54-2s30-14 48-4 22 12 30 6v20c-22 8-40-4-60 4s-36 10-56 0-18-8-24-6z" fill="#a9462b" opacity=".35"/>' +
-          '<circle cx="132" cy="136" r="12" fill="#a9462b" opacity=".3"/><ellipse cx="100" cy="26" rx="34" ry="10" fill="#fff" opacity=".85"/></g>' + shade;
-        return svg("0 0 200 200", body, defs);
-      case "jupiter":
-        defs = shadeDef(s) + clip;
-        body = '<g clip-path="url(#' + c + ')"><rect x="0" y="0" width="200" height="200" fill="#f1dfc4"/>' +
-          '<rect x="0" y="42" width="200" height="16" fill="#d7a676"/><rect x="0" y="66" width="200" height="10" fill="#e9c9a2"/>' +
-          '<rect x="0" y="84" width="200" height="20" fill="#c98c5c"/><rect x="0" y="112" width="200" height="12" fill="#e6c39a"/>' +
-          '<rect x="0" y="132" width="200" height="18" fill="#cf9767"/><rect x="0" y="158" width="200" height="10" fill="#dcb084"/>' +
-          '<ellipse cx="128" cy="128" rx="20" ry="11" fill="#c6553a"/><ellipse cx="128" cy="128" rx="11" ry="5" fill="#de7a56"/></g>' + shade;
-        return svg("0 0 200 200", body, defs);
-      case "saturn":
-        var rg = id("r"), cf = id("cf");
-        defs = grad(g, "#f8e9bd", "#e6c97f", "#c9a55a") + shadeDef(s) +
-          '<clipPath id="' + c + '"><circle cx="100" cy="100" r="54"/></clipPath>' +
-          '<clipPath id="' + cf + '"><rect x="0" y="100" width="200" height="100"/></clipPath>' +
-          '<linearGradient id="' + rg + '" x1="0" x2="1"><stop offset="0" stop-color="#cdb27a"/><stop offset=".5" stop-color="#f1e0b0"/><stop offset="1" stop-color="#c3a56b"/></linearGradient>';
-        var ring = '<g transform="rotate(-14 100 100)"><ellipse cx="100" cy="100" rx="94" ry="26" fill="none" stroke="url(#' + rg + ')" stroke-width="13"/>' +
-          '<ellipse cx="100" cy="100" rx="74" ry="18" fill="none" stroke="#e2c78c" stroke-width="7" opacity=".85"/></g>';
-        body = ring + '<circle cx="100" cy="100" r="54" fill="url(#' + g + ')"/><g clip-path="url(#' + c + ')" opacity=".5">' +
-          '<rect x="40" y="76" width="120" height="8" fill="#d2ad63"/><rect x="40" y="96" width="120" height="6" fill="#fff1c8"/><rect x="40" y="114" width="120" height="9" fill="#cfa45c"/></g>' +
-          '<circle cx="100" cy="100" r="54" fill="url(#' + s + ')"/><g clip-path="url(#' + cf + ')">' + ring + "</g>";
-        return svg("0 0 200 200", body, defs);
-      case "uranus":
-        defs = grad(g, "#d7f6f6", "#98dbe2", "#69b7c6") + shadeDef(s) + clip;
-        body = '<g transform="rotate(78 100 100)"><ellipse cx="100" cy="100" rx="96" ry="20" fill="none" stroke="#e8fbfb" stroke-width="3" opacity=".55"/></g>' +
-          '<circle cx="100" cy="100" r="' + r + '" fill="url(#' + g + ')"/><g clip-path="url(#' + c + ')" opacity=".25"><rect x="0" y="64" width="200" height="10" fill="#fff"/><rect x="0" y="124" width="200" height="8" fill="#5fa9b8"/></g>' + shade;
-        return svg("0 0 200 200", body, defs);
-      case "neptune":
-        defs = grad(g, "#8aa6f5", "#4a69d2", "#2a3f9e") + shadeDef(s) + clip;
-        body = '<circle cx="100" cy="100" r="' + r + '" fill="url(#' + g + ')"/><g clip-path="url(#' + c + ')">' +
-          '<rect x="0" y="70" width="200" height="12" fill="#6f8ce6" opacity=".5"/><rect x="0" y="122" width="200" height="10" fill="#2f47a8" opacity=".5"/>' +
-          '<ellipse cx="78" cy="110" rx="18" ry="10" fill="#22357f" opacity=".7"/><path d="M110 92c12-4 26-4 38 0" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7" fill="none"/></g>' + shade;
-        return svg("0 0 200 200", body, defs);
-    }
-    return A.planet("earth");
+    if (A.PLANETS.indexOf(name) < 0) name = "earth";
+    var z = name === "sun" ? 189 : name === "saturn" ? 200 : 163, o = (200 - z) / 2;
+    return svg("0 0 200 200", '<circle cx="100" cy="100" r="' + (name === "saturn" ? 52 : 74) + '" fill="' + FLAT[name] + '"/><image href="img/p/' + name + '.webp" x="' + o + '" y="' + o + '" width="' + z + '" height="' + z + '"/>');
   };
   A.PLANETS = ["sun", "mercury", "venus", "earth", "moon", "mars", "jupiter", "saturn", "uranus", "neptune"];
   A.EIGHT = ["mercury", "venus", "earth", "mars", "jupiter", "saturn", "uranus", "neptune"];
@@ -99,10 +32,12 @@
   /* ---------- the car (side view, facing right) ---------- */
   A.car = function (colour, opts) {
     opts = opts || {};
-    var col = colour || "#e2574c";
+    var col = colour || "#e2574c", cg = id("cg");
     var body =
       '<ellipse cx="132" cy="138" rx="108" ry="7" fill="#000" opacity=".12"/>' +
       '<path class="car-paint" style="fill:' + col + '" d="M20 98c0-14 8-22 22-24l30-3c12-24 30-34 56-34h34c22 0 38 12 50 32l26 5c14 3 22 12 22 25v8c0 6-4 10-10 10H30c-6 0-10-4-10-10z"/>' +
+      '<path d="M20 98c0-14 8-22 22-24l30-3c12-24 30-34 56-34h34c22 0 38 12 50 32l26 5c14 3 22 12 22 25v8c0 6-4 10-10 10H30c-6 0-10-4-10-10z" fill="url(#' + cg + ')"/>' +
+      '<path d="M44 80c40-8 150-10 200 4" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".45" fill="none"/>' +
       '<path d="M20 104h236v6c0 6-4 10-10 10H30c-6 0-10-4-10-10z" fill="#000" opacity=".12"/>' +
       '<path d="M86 70c10-16 22-23 40-23h14v23z" fill="#d6ecf8"/><path d="M150 47h12c14 0 26 7 34 23h-46z" fill="#d6ecf8"/>' +
       '<path d="M90 66c6-8 12-12 20-13" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".8" fill="none"/>' +
@@ -110,7 +45,7 @@
       '<rect x="120" y="82" width="16" height="5" rx="2.5" fill="#000" opacity=".2"/><rect x="164" y="82" width="16" height="5" rx="2.5" fill="#000" opacity=".2"/>' +
       '<rect x="236" y="84" width="16" height="11" rx="5" fill="#fff3b0"/><rect x="21" y="84" width="10" height="11" rx="4" fill="#ffb7a8"/>' +
       wheel(76) + wheel(204);
-    return svg("0 0 270 150", body);
+    return svg("0 0 270 150", body, '<linearGradient id="' + cg + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset=".45" stop-color="#fff" stop-opacity=".05"/><stop offset=".62" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient>');
     function wheel(x) {
       return '<g class="wheel" style="transform-origin:' + x + 'px 116px"><circle cx="' + x + '" cy="116" r="22" fill="#2d2f3a"/>' +
         '<circle cx="' + x + '" cy="116" r="11" fill="#c9ccd6"/><path d="M' + x + ' 105v22M' + (x - 11) + ' 116h22" stroke="#8a8e9c" stroke-width="3"/></g>';

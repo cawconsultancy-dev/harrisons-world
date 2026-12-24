@@ -1,4 +1,4 @@
-/* Harrison's World: drawings for games 51 to 56. All original, except the farm animals, drink and hands, which are Twemoji files. */
+/* Harrison's World: drawings for games 51 to 56. All original, except the farm animals, drink and hands, which are Fluent Emoji files. */
 (function () {
   "use strict";
   var HW = window.HW, A = HW.art, INK = "#2b3157", n = 0;
@@ -99,4 +99,24 @@
     hair: [[50, 10, 58, 17]], eyes: [[38.3, 28, 15, 11], [61.7, 28, 15, 11]], ears: [[17, 30.5, 17, 14], [83, 30.5, 17, 14]], nose: [[50, 33, 13, 8]], mouth: [[50, 42.5, 28, 11]],
     tummy: [[50, 64, 42, 25]], hands: [[12, 75, 21, 17], [88, 75, 21, 17]], feet: [[34, 94, 23, 11], [66, 94, 23, 11]]
   };
+
+  /* soft shading: every flat colour in these drawings becomes a gentle light-to-dark one, so they sit with the 3D pictures */
+  var SN = 0;
+  function tone(hex, k) { var v = parseInt(hex.slice(1), 16), a = [v >> 16, (v >> 8) & 255, v & 255].map(function (c) { return Math.round(k > 0 ? c + (255 - c) * k : c * (1 + k)); }); return "rgb(" + a.join(",") + ")"; }
+  function shaded(str) {
+    if (str.indexOf("data-shaded") > 0) return str;
+    var ids = {}, defs = "";
+    str = str.replace(/<(path|circle|ellipse|rect)\b[^>]*>/g, function (el) {
+      if (/class="|stroke="#[^"]*"[^>]*fill="none"|opacity="\.[0-6]/.test(el)) return el;
+      return el.replace(/ fill="(#[0-9a-fA-F]{6})"/, function (all, hex) {
+        if (!ids[hex]) { ids[hex] = "sh" + (++SN); defs += '<linearGradient id="' + ids[hex] + '" x1=".25" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="' + tone(hex, 0.26) + '"/><stop offset=".5" stop-color="' + hex + '"/><stop offset="1" stop-color="' + tone(hex, -0.2) + '"/></linearGradient>'; }
+        return ' fill="url(#' + ids[hex] + ')"';
+      });
+    });
+    return str.replace(/^(<svg[^>]*)>/, '$1 data-shaded="1"><defs>' + defs + "</defs>");
+  }
+  ["alien", "star", "cloud", "garage", "basket", "bowl", "paintPot", "mud", "wateringCan", "seedPacket", "soil", "carrotPlant", "pumpkin", "road", "clownfish", "blueTang", "genericFish", "pufferfish", "turtle", "octopus", "seahorse",
+    "starfish", "crab", "jellyfish", "whale", "shark", "coral", "foodPot", "igloo", "queen", "wellies", "shape2", "block", "tree", "hillTree", "greyCloud", "kid", "child", "wagon", "station", "beachBall", "holeFront", "sponge"].forEach(function (k) {
+    var f = A[k]; if (f) A[k] = function () { return shaded(f.apply(A, arguments)); };
+  });
 })();

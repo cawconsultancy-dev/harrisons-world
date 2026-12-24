@@ -58,7 +58,7 @@
   };
   /* where each piece sits on the child, as % of the drawing box: left, top, width */
   A.WEAR = {
-    sunhat: [16, -6, 68], sunglasses: [27, 14, 46], tshirt: [16, 33, 68],
+    sunhat: [18, -17, 64], sunglasses: [27, 14, 46], tshirt: [0, 23, 100],
     coat: [10, 31, 80], scarf: [30, 29, 40], gloves: [4, 62, 92], wellies: [22, 84, 56], umbrella: [52, -14, 58]
   };
 

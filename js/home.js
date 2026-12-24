@@ -67,12 +67,14 @@
   function renderFinish() {
     clear(); current = "finish"; inGame = false; currentDef = null;
     if (pushedGame) { pushedGame = false; try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
-    var s = HW.el("div", "screen finish stars-bg fade-in", app), top = HW.el("div", "header", s); HW.el("div", "title", top); top.appendChild(grownUpButton());
+    var s = (backdrop(), HW.el("div", "screen finish home fade-in", app)), top = HW.el("div", "header", s); HW.el("div", "title", top); top.appendChild(grownUpButton());
     var m = HW.el("button", "finish-moon breathe", s); m.setAttribute("aria-label", "Sleepy moon"); m.appendChild(HW.svgEl(A.sleepyMoon()));
     HW.el("div", "finish-text", s).textContent = "All done!";
     HW.onTap(m, function () { HW.audio.sfx("note", HW.randInt(2, 6)); HW.audio.say("nightnight"); }, 900);
     HW.audio.say("alldone").then(function () { setTimeout(function () { if (current === "finish") HW.audio.say("byebye"); }, 700); });
   }
+
+  function backdrop() { var b = HW.el("div", "home-back", app); if (HW.paintScene) HW.paintScene("home", b, b); }
 
   /* ---------- the hero planet circle ---------- */
   function heroOrbit(badgeEl) {
@@ -81,7 +83,7 @@
     var dw = HW.el("div", "orbit-dot-wrap", orbit);
     var comet = HW.el("div", "orbit-comet", dw); comet.appendChild(HW.svgEl(A.comet()));
     var circ = HW.el("div", "hero-circle", orbit);
-    circ.appendChild(HW.svgEl(A.planet("earth")));
+    var d = new Date(), P = ["earth", "saturn", "jupiter", "mars", "neptune", "moon"]; circ.appendChild(HW.svgEl(A.planet(P[(d.getDate() + d.getMonth()) % P.length])));
     if (badgeEl) { var b = HW.el("div", "hero-badge", orbit); b.appendChild(badgeEl); }
     return orbit;
   }
@@ -153,7 +155,7 @@
   /* ---------- home screen ---------- */
   function renderHome() {
     clear(); current = "home";
-    var s = HW.el("div", "screen scroll stars-bg fade-in", app);
+    var s = (backdrop(), HW.el("div", "screen scroll home fade-in", app));
     s.appendChild(header(true));
     var tg = todayGame();
     if (tg) {
@@ -176,7 +178,7 @@
       var chips = HW.el("div", "chips", s);
       recent.forEach(function (g) {
         var c = HW.el("button", "chip", chips);
-        var ic = HW.el("div", "chip-ico " + worldClass(g.world), c); ic.appendChild(g.icon());
+        var ic = HW.el("div", "chip-ico " + worldClass(g.world), c); ic.appendChild(shot(g));
         HW.el("span", "", c).textContent = g.title;
         HW.onPress(c, function () { startGame(g); }, 1200);
       });
@@ -198,14 +200,22 @@
     fillGrid(grid);
   }
 
+  /* a real picture of the game; its icon steps in if the picture is missing */
+  function shot(g) {
+    var i = document.createElement("img"); i.className = "shot"; i.alt = ""; i.draggable = false; i.loading = "lazy"; i.decoding = "async"; i.src = "img/g/" + g.id + ".webp";
+    i.onerror = function () { if (i.parentNode) i.parentNode.replaceChild(g.icon(), i); };
+    return i;
+  }
+
   function fillGrid(grid) {
     grid.innerHTML = "";
     var list = visibleGames().filter(function (g) { return worldFilter === "all" || (worldFilter === "new" ? g.isNew : g.worlds.indexOf(worldFilter) >= 0); });
     if (!list.length) { var n = HW.el("div", "empty-note", grid); n.textContent = "No games here yet. A grown-up can show more games in the grown-ups area."; n.style.gridColumn = "1 / -1"; return; }
     list.forEach(function (g) {
-      var c = HW.el("button", "card", grid);
+      var c = HW.el("button", "card lip-" + g.world, grid);
       c.setAttribute("aria-label", g.title);
-      var top = HW.el("div", "card-top " + worldClass(g.world), c); top.appendChild(g.icon());
+      var top = HW.el("div", "card-top " + worldClass(g.world), c); top.appendChild(shot(g));
+      HW.el("div", "card-ico " + worldClass(g.world), top).appendChild(g.icon());
       if (g.isNew) HW.el("div", "new-flag", c).textContent = "New";
       var body = HW.el("div", "card-body", c);
       HW.el("div", "card-title", body).textContent = g.title;
@@ -234,6 +244,8 @@
     bar.appendChild(finishStars());
     bar.appendChild(musicButton());
     var stage = HW.el("div", "stage " + (def.bg || "space"), s);
+    HW.fitText(title.firstChild);
+    var sc = HW.paintScene && HW.paintScene(def.id, s, stage); if (sc) { s.classList.add("painted", "sc-" + sc); stage.classList.add("on-scene"); if (/^(heavy|blocks|rocket|bubbles|party|readygo)$/.test(def.id)) stage.classList.add("open-top"); }
     HW.audio.preload((def.voice || []).concat(["welldone", "yay", "goodjob", "brilliant", "welldone_h", "alldone"]));
     var intro = HW.audio.say("g_" + def.id);
     HW.onTap(home, function () {
@@ -416,7 +428,7 @@
     card("About");
     var credits = HW.el("p", "", cur);
     credits.textContent = "Version " + HW.version + ". Music is composed by the app as it plays. Isabella, George, and Emma are computer voices (Kokoro, Apache 2.0 licence). " +
-      "Fruit, veg, and the other emoji-style pictures are Twemoji by Twitter, Inc and other contributors, licensed under CC-BY 4.0. Font: Fredoka, SIL Open Font Licence. 3D drawing by three.js (MIT licence). The planets, car, train, station, building blocks, ball run, sheep, chicken, alien, comet, sea animals, shapes, blocks, weather scenes, feelings faces, the child to dress, and colouring pictures are original drawings.";
+      "The 3D-style pictures are Fluent Emoji by Microsoft (MIT licence). The planets are made from maps by Solar System Scope, Oleg Pluton (Venus), licensed under CC BY 4.0, and Ruslan Kabatsayev (the Moon), CC BY-SA 4.0. Font: Fredoka, SIL Open Font Licence. 3D drawing by three.js (MIT licence). The scenes, car, train, station, building blocks, ball run, alien, comet, sea animals, shapes, weather, feelings faces, the child to dress, and colouring pictures are original drawings.";
   }
 
   function offlineStatus(el) {
@@ -441,8 +453,9 @@
       var turned = (window.innerWidth < window.innerHeight) !== (lastW < lastH);
       var big = Math.abs(window.innerWidth - lastW) > 80 || Math.abs(window.innerHeight - lastH) > 160;
       lastW = window.innerWidth; lastH = window.innerHeight;
+      var hb = app.querySelector(".home-back"); if (hb && (turned || big)) { hb.innerHTML = ""; HW.paintScene("home", hb, hb); }
       if (current !== "game" || !currentDef || !(turned || big)) return;
-      if (currentDef.keepOnResize && kit) kit.resizers.forEach(function (fn) { try { fn(); } catch (e) { console.error(e); } });
+      if (currentDef.keepOnResize && kit) { var st = app.querySelector(".stage"), old = app.querySelector(".scene"); if (old) { old.remove(); HW.paintScene(currentDef.id, st.parentNode, st); st.dispatchEvent(new Event("hw-scene")); } kit.resizers.forEach(function (fn) { try { fn(); } catch (e) { console.error(e); } }); }
       else renderGame(currentDef);
     }, 450);
   });

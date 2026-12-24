@@ -172,7 +172,6 @@
     icon: function () { return HW.img("feather"); },
     start: function (g) {
       var sets = [["feather", "rock", "balloon"], ["leaf", "watermelon", "feather"], ["balloon", "pumpkin", "leaf"], ["rock", "feather", "watermelon"]], si = 0, left = 0, items = [];
-      var floor = g.el("div", "abs"); floor.style.cssText = "left:0;right:0;bottom:0;height:14%;background:#a8d39b;border-top:6px solid #8fc283";
       var shelf = g.el("div", "abs heavy-shelf");
       function lay() {
         items.forEach(function (b) { b.remove(); }); items = [];
@@ -194,7 +193,7 @@
         g.name(b._key);
         if (b._key === "balloon") {
           HW.audio.sfx("whoosh", 2);
-          await g.anim(b, [{ transform: "none" }, { transform: "translate(20px," + (-c.y - c.h) + "px)" }], { duration: 3000, easing: "ease-in" });
+          await g.anim(b, [{ transform: "none" }, { transform: "translate(20px," + (-c.y - c.h - s.top) + "px)" }], { duration: 3000, easing: "ease-in" });
         } else if (kind === "light") {
           HW.audio.sfx("whoosh", 2.4);
           await g.anim(b, [{ transform: "none" }, { transform: "translate(40px," + fall * 0.3 + "px) rotate(20deg)" }, { transform: "translate(-40px," + fall * 0.65 + "px) rotate(-20deg)" }, { transform: "translate(10px," + fall + "px) rotate(8deg)" }], { duration: 3600, easing: "ease-in-out" });

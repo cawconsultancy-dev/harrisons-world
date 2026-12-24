@@ -28,6 +28,7 @@
       var r = g.stage.getBoundingClientRect(); G.w = Math.max(1, r.width); G.h = Math.max(1, r.height);
       renderer.setSize(G.w, G.h, false); camera.aspect = G.w / G.h; camera.updateProjectionMatrix();
       if (opts.onResize) opts.onResize(G);
+      if (HW.scenePicture) HW.scenePicture(g.stage, function (c) { if (!G.alive) return; var t = new T.CanvasTexture(c); t.minFilter = T.LinearFilter; t.generateMipmaps = false; if (scene.background && scene.background.dispose) scene.background.dispose(); scene.background = t; });
     };
     G.resize();
     var last = performance.now();
@@ -40,7 +41,7 @@
     }
     G.raf = requestAnimationFrame(loop);
     var onR = function () { G.resize(); };
-    window.addEventListener("resize", onR);
+    window.addEventListener("resize", onR); g.stage.addEventListener("hw-scene", onR);
     g.onCleanup(function () {
       G.alive = false; cancelAnimationFrame(G.raf); window.removeEventListener("resize", onR);
       scene.traverse(function (o) {
@@ -72,7 +73,8 @@
   function pictureCanvas(key, size, cb) {
     var c = document.createElement("canvas"); c.width = c.height = size || 256;
     var el = HW.picture(key), src;
-    if (el.tagName && el.tagName.toLowerCase() === "img") src = el.src;
+    if (A.PLANETS.indexOf(key) >= 0) src = "img/p/" + key + ".webp";
+    else if (el.tagName && el.tagName.toLowerCase() === "img") src = el.src;
     else src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(el));
     var im = new Image();
     im.onload = function () { var x = c.getContext("2d"); x.drawImage(im, c.width * 0.05, c.height * 0.05, c.width * 0.9, c.height * 0.9); cb(c); };
@@ -108,6 +110,9 @@
     }
     return c;
   }
+
+  /* the real map of the planet goes over the drawn one as soon as it has loaded */
+  function realMap(key, tex) { var im = new Image(); im.onload = function () { var c = tex.image; c.width = 1024; c.height = 512; c.getContext("2d").drawImage(im, 0, 0, 1024, 512); if (tex.dispose) tex.dispose(); tex.needsUpdate = true; }; im.src = "img/p/map-" + key + ".webp"; }
 
   /* a friendly face drawn on a little canvas; open = 0..1 for the mouth, blink = 0..1 */
   function drawFace(c, open, blink, sleepy) {
@@ -177,7 +182,7 @@
       }
       function makeBody(key) {
         var r = SIZE[key], grp = new T.Group(), tilt = new T.Group(); grp.add(tilt); tilt.rotation.z = TILT[key] || 0;
-        if (!TEX[key]) TEX[key] = new T.CanvasTexture(surface(key));
+        if (!TEX[key]) { TEX[key] = new T.CanvasTexture(surface(key)); realMap(key, TEX[key]); }
         var mat = key === "sun" ? new T.MeshBasicMaterial({ map: TEX[key] }) : new T.MeshLambertMaterial({ map: TEX[key] });
         var mesh = new T.Mesh(sphere, mat); tilt.add(mesh);
         if (key === "sun") { var gl = new T.Sprite(new T.SpriteMaterial({ map: glowTex(), transparent: true, depthWrite: false, blending: T.AdditiveBlending })); gl.scale.set(4.4, 4.4, 1); grp.add(gl); }

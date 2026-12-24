@@ -7,7 +7,6 @@
   HW.SEA = SEA;
 
   function seaFloor(g) {
-    var sand = g.el("div", "abs"); sand.style.cssText = "left:0;right:0;bottom:0;height:9%;background:#f3dfae;border-top:4px solid #e8cf94";
     [6, 22, 84].forEach(function (x, i) {
       var w = g.el("div", "abs sway"); w.style.cssText = "left:" + x + "%;bottom:6%;width:min(9vmin,64px);aspect-ratio:80/220;animation-delay:-" + (i * 1.7) + "s";
       w.appendChild(HW.svgEl(A.seaweed()));

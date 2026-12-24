@@ -16,20 +16,19 @@
     if (key === "ball") return HW.svgEl(A.beachBall());
     if (key === "bubbles") return HW.svgEl(A.bubble());
     if (key === "music") return HW.img("note");
-    if (key === "sheep" || key === "chicken") return HW.svgEl(A[key]());
     return oldPicture(key);
   };
 
   /* ================= 51 My train ================= */
   var LOADS = [["apple", "carrot", "banana", "strawberry", "orange", "pear", "tomato", "peas"], ["earth", "mars", "saturn", "jupiter", "moon", "sun", "neptune", "venus"], ["car", "teddy", "star", "rocket", "bus", "tractor", "balloon", "fireengine"]];
   HW.registerGame({
-    id: "train", title: "My train", desc: "Lay the track, load the wagons, and off it goes", isNew: true,
+    id: "train", title: "My train", desc: "Lay the track, load the wagons, and off it goes",
     world: "cars", worlds: ["cars", "numbers", "planets", "fruitveg"], bg: "garden",
     voice: ["track", "train", "allaboard", "choochoo", "station", "one", "two", "three", "four"].concat(LOADS[0], LOADS[1], LOADS[2]),
     icon: function () { return HW.svgEl(A.engine(0)); },
     start: function (g) {
       var s = g.size(), port = s.h > s.w, railY = s.h * (port ? 0.5 : 0.56), N = 4, round = 0, pieces = [], row = null, train = null, state = "track";
-      var bed = g.el("div", "abs"); bed.style.cssText = px({ left: 0, width: "100%", top: railY + 8, height: Math.max(26, s.h * 0.05), background: "#c9b48e" }) + ";border-top:4px solid #b49c74";
+      var bed = g.el("div", "abs"); bed.style.cssText = px({ left: 0, width: "100%", top: railY + 8, height: Math.max(26, s.h * 0.05), background: "linear-gradient(#d9c7a2,#b79d72)" }) + ";border-top:4px solid #a98f63";
       var th = Math.min(s.w * (port ? 0.24 : 0.17), s.h * 0.26, 210);         /* height of the engine */
       var stn = g.el("div", "abs"), sw = Math.min(s.w * 0.24, s.h * 0.34, 260); stn.style.cssText = px({ right: s.w * 0.01, top: railY + 6 - sw * 0.9, width: sw, height: sw * 0.9 }); stn.appendChild(HW.svgEl(A.station()));
       function wrongPlace(ev) { return ev.target.closest && ev.target.closest("button"); }
@@ -130,7 +129,7 @@
 
   /* ================= 52 Space blocks ================= */
   HW.registerGame({
-    id: "blocks", title: "Space blocks", desc: "Build a rocket on the Moon, then blast off", isNew: true,
+    id: "blocks", title: "Space blocks", desc: "Build a rocket on the Moon, then blast off",
     world: "planets", worlds: ["planets", "shapes", "numbers", "art"], bg: "space",
     voice: NUM.concat(["block", "blastoff", "down"]),
     icon: function () { return HW.svgEl(A.spaceBlock("window")); },
@@ -177,9 +176,9 @@
         for (var n of ["three", "two", "one"]) { g.name(n); await g.wait(1150); }
         var fl = []; grid.forEach(function (col, i) { if (!col.length) return; var f = HW.el("div", "abs flame", ship); f.style.cssText = px({ left: x0 + i * z + z * 0.14, top: y0 - 2, width: z * 0.72, height: z * 0.94 }); f.appendChild(HW.svgEl(A.flame())); fl.push(f); });
         g.name("blastoff"); HW.audio.sfx("whoosh", 3.2);
-        await g.anim(ship, [{ transform: "none" }, { transform: "translateY(-6%)", offset: 0.25 }, { transform: "translateY(-125%)" }], { duration: 3400, easing: "cubic-bezier(.5,0,.8,.5)" });
+        await g.anim(ship, [{ transform: "none" }, { transform: "translateY(-6%)", offset: 0.25 }, { transform: "translateY(-160%)" }], { duration: 3400, easing: "cubic-bezier(.5,0,.8,.5)" });
         await g.wait(900); g.name("down"); HW.audio.sfx("whoosh", 2.6);
-        await g.anim(ship, [{ transform: "translateY(-125%)" }, { transform: "none" }], { duration: 3400, easing: "cubic-bezier(.2,.6,.3,1)" });
+        await g.anim(ship, [{ transform: "translateY(-160%)" }, { transform: "none" }], { duration: 3400, easing: "cubic-bezier(.2,.6,.3,1)" });
         ship.style.transform = "none"; fl.forEach(function (f) { f.remove(); }); HW.audio.sfx("drop"); await g.praise(ship.lastChild); flying = false; fresh();
       }, 900);
       fresh(); g.later(500, function () { g.name("block"); });
@@ -189,7 +188,7 @@
   /* ================= 53 Ball run ================= */
   var BALLS = ["mars", "earth", "neptune", "jupiter", "moon", "venus", "saturn", "sun"];
   HW.registerGame({
-    id: "ballrun", title: "Ball run", desc: "Drop a planet and watch it roll and ring the bells", isNew: true,
+    id: "ballrun", title: "Ball run", desc: "Drop a planet and watch it roll and ring the bells",
     world: "music", worlds: ["music", "calm", "planets", "numbers", "dinner"], bg: "night",
     voice: BALLS.concat(["drop", "one", "two", "three", "four", "five"]),
     icon: function () { return HW.svgEl(A.bell()); },
@@ -256,7 +255,7 @@
   /* ================= 54 I want ================= */
   var WANTS = ["apple", "bubbles", "car", "music", "drink", "ball", "teddy", "banana", "train", "strawberry"];
   HW.registerGame({
-    id: "iwant", title: "I want", desc: "Tap I want, choose a picture, and there it is", isNew: true,
+    id: "iwant", title: "I want", desc: "Tap I want, choose a picture, and there it is",
     world: "talk", worlds: ["talk", "fruitveg"], bg: "day",
     voice: ["iwant", "hereyouare", "more", "alldone", "yum"].concat(WANTS),
     icon: function () { return HW.img("hands"); },
@@ -315,7 +314,7 @@
   /* ================= 55 Farm animals ================= */
   var FARM = { cow: "moo", sheep: "baa", pig: "oink", duck: "quack", chicken: "cluck", horse: "neigh" };
   HW.registerGame({
-    id: "farm", title: "Farm animals", desc: "Tap to hear them, then find who said it", isNew: true,
+    id: "farm", title: "Farm animals", desc: "Tap to hear them, then find who said it",
     world: "farm", worlds: ["farm", "talk"], bg: "garden",
     voice: ["whosays"].concat(Object.keys(FARM), Object.keys(FARM).map(function (k) { return FARM[k]; })),
     icon: function () { return HW.img("cow"); },
@@ -357,7 +356,7 @@
   /* ================= 56 Touch your nose ================= */
   var BODY = ["nose", "tummy", "hair", "eyes", "hands", "mouth", "ears", "feet"];
   HW.registerGame({
-    id: "body", title: "Touch your nose", desc: "Listen, then tap the nose, the tummy, and more", isNew: true,
+    id: "body", title: "Touch your nose", desc: "Listen, then tap the nose, the tummy, and more",
     world: "talk", worlds: ["talk"], bg: "day",
     voice: BODY.concat(BODY.map(function (k) { return "t_" + k; })),
     icon: function () { return HW.svgEl(A.child()); },

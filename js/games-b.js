@@ -10,7 +10,6 @@
     world: "cars", worlds: ["cars"], bg: "day", voice: ["cleancar", "bubbles"],
     icon: function () { return HW.img("sponge"); },
     start: function (g) {
-      var ground = g.el("div", "abs"); ground.style.cssText = "left:0;right:0;bottom:0;height:30%;background:#bcd7e6";
       var carBox = g.el("div", "abs"); carBox.style.cssText = "left:50%;top:50%;transform:translate(-50%,-55%);width:min(90vw,80vh,680px);aspect-ratio:270/150";
       carBox._baseTransform = "translate(-50%,-55%)";
       carBox.appendChild(HW.svgEl(A.car(A.COLOURS.yellow)));
@@ -83,8 +82,7 @@
     icon: function () { return HW.svgEl(A.trafficLight()); },
     start: function (g) {
       var going = false, changes = 0;
-      var ground = g.el("div", "abs"); ground.style.cssText = "left:0;right:0;bottom:0;height:36%;background:var(--grass)";
-      var road = g.el("div", "abs"); road.style.cssText = "left:0;right:0;bottom:10%;height:18%;background:#7c8496;border-top:5px solid #6a7184;border-bottom:5px solid #6a7184;overflow:hidden";
+      var road = g.el("div", "abs"); road.className += " road"; road.style.cssText = "left:0;right:0;bottom:10%;height:18%;overflow:hidden";
       var dash = HW.el("div", "abs road-dash", road); dash.style.cssText = "left:0;right:-80px;top:46%;height:6px;background:repeating-linear-gradient(90deg,#fff 0 40px,transparent 40px 80px);opacity:.85";
       var clouds = [];
       for (var i = 0; i < 2; i++) {
@@ -92,6 +90,7 @@
         c.appendChild(HW.svgEl(A.cloud())); clouds.push(c);
       }
       var lightBox = g.el("div", "abs"); lightBox.style.cssText = "left:4%;top:6%;width:min(25vw,24vh,210px);aspect-ratio:130/330";
+      var pole = g.el("div", "abs"); pole.style.cssText = "left:calc(4% + min(25vw,24vh,210px)*.43);width:calc(min(25vw,24vh,210px)*.14);top:calc(6% + min(25vw,24vh,210px)*2.2);bottom:26%;background:#59606e"; g.stage.insertBefore(pole, lightBox);
       var light = HW.svgEl(A.trafficLight()); lightBox.appendChild(light);
       var redLamp = light.querySelector(".lamp-red"), greenLamp = light.querySelector(".lamp-green");
       var redBtn = HW.el("button", "abs", lightBox); redBtn.style.cssText = "left:0;right:0;top:0;height:33%;border-radius:50%";
@@ -358,7 +357,7 @@
           spoon = true;
           await g.wait(600);
           spoon = g.el("button", "abs big-btn btn-gold"); spoon.style.cssText = "left:50%;top:30%;transform:translateX(-50%);z-index:4";
-          spoon.innerHTML = '<img src="img/e/spoon.svg" alt=""><span>Stir</span>';
+          spoon.innerHTML = '<img src="img/e/spoon.webp" alt=""><span>Stir</span>';
           g.glow(spoon, true);
           g.tap(spoon, stir, 900);
         }
@@ -473,7 +472,7 @@
       g.tap(moon, function () { HW.audio.sfx("note", 0); g.name("moon"); }, 900);
       var bye = g.el("button", "abs big-btn btn-done");
       bye.style.cssText = s.w > s.h * 1.5 ? "right:4%;bottom:6%" : "left:50%;bottom:6%;transform:translateX(-50%)";
-      bye.innerHTML = '<img src="img/e/wave.svg" alt=""><span>Bye bye</span>';
+      bye.innerHTML = '<img src="img/e/wave.webp" alt=""><span>Bye bye</span>';
       g.tap(bye, async function () { g.show("byebye", 3000); await g.say("byebye"); await g.wait(400); HW.goStart(); }, 1500);
       g.later(800, function () { g.name("nightnight"); });
     }

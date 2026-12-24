@@ -12,6 +12,7 @@
     if (A.PLANETS.indexOf(key) >= 0) return HW.svgEl(A.planet(key));
     if (key === "car") return HW.svgEl(A.car(A.COLOURS.red));
     if (key === "star") return HW.svgEl(A.star());
+    if (key === "chicken") return HW.svgEl(A.chicken());
     if (A.SEA && A.SEA[key]) return HW.svgEl(A.SEA[key]());
     if (key === "fish") return HW.svgEl(A.genericFish(A.COLOURS.orange));
     if (key === "igloo" || key === "queen" || key === "wellies" || key === "pumpkin") return HW.svgEl(A[key]());
@@ -68,8 +69,7 @@
     icon: function () { return HW.svgEl(A.car(A.COLOURS.blue)); },
     start: function (g) {
       var stage = g.stage;
-      var ground = g.el("div", "abs"); ground.style.cssText = "left:0;right:0;bottom:0;height:34%;background:var(--grass)";
-      var road = g.el("div", "abs"); road.style.cssText = "left:0;right:0;bottom:8%;height:16%;background:#7c8496;border-top:5px solid #6a7184;border-bottom:5px solid #6a7184";
+      var road = g.el("div", "abs"); road.className += " road"; road.style.cssText = "left:0;right:0;bottom:8%;height:16%";
       var dash = HW.el("div", "abs", road); dash.style.cssText = "left:0;right:0;top:46%;height:6px;background:repeating-linear-gradient(90deg,#fff 0 40px,transparent 40px 76px);opacity:.85";
       var house = g.el("div", "abs"); house.style.cssText = "right:3%;bottom:20%;width:min(30vmin,220px);aspect-ratio:1";
       house.appendChild(HW.img("house"));
@@ -296,7 +296,6 @@
     icon: function () { return HW.svgEl(A.paintPot("#e2574c")); },
     start: function (g) {
       var names = Object.keys(A.COLOURS), current = "", paints = 0;
-      var ground = g.el("div", "abs"); ground.style.cssText = "left:0;right:0;bottom:0;height:38%;background:var(--grass)";
       var carBox = g.el("div", "abs"); carBox.style.cssText = "left:50%;top:14%;transform:translateX(-50%);width:min(84vw,72vh,620px);aspect-ratio:270/150";
       carBox._baseTransform = "translateX(-50%)";
       carBox.appendChild(HW.svgEl(A.car("#e7eaf0")));
@@ -331,7 +330,6 @@
     icon: function () { return HW.svgEl(A.garage()); },
     start: function (g) {
       var SHAPES = ["circle", "square", "triangle", "star"], last = "";
-      var ground = g.el("div", "abs"); ground.style.cssText = "left:0;right:0;bottom:0;height:46%;background:var(--grass)";
       var gar = g.el("div", "abs"); gar.style.cssText = "left:50%;top:3%;transform:translateX(-50%);width:min(62vw,52vh,460px);aspect-ratio:260/230";
       gar.appendChild(HW.svgEl(A.garage()));
       var doorWrap = HW.el("div", "abs", gar); doorWrap.style.cssText = "left:20%;top:45.2%;width:60%;height:50.4%;overflow:hidden";
@@ -395,7 +393,7 @@
       function build() {
         g.stage.querySelectorAll(".count-item,.count-holder").forEach(function (n) { n.remove(); });
         var n = need = SIZES[t % SIZES.length], theme = themes[t % themes.length];
-        count = 0; items = [];
+        count = 0; items = []; HW.repaint(theme === "car" ? "countcars" : "count", g.stage); /* the garage stands outdoors, not on the worktop */
         holder = g.el("div", "abs count-holder"); holder.style.cssText = "left:50%;bottom:6%;transform:translateX(-50%);width:min(60vw,46vh,380px);aspect-ratio:" + (theme === "car" ? "260/230" : "260/170");
         holder.appendChild(HW.svgEl(theme === "car" ? A.garage() : A.basket()));
         /* up to five in a row; six or more go in two rows */
